@@ -1,6 +1,7 @@
 "use client";
 
 import { FOCUS_RING } from "@/components/ui/focus";
+import { SendGate, sendGate } from "@/lib/adviceGate";
 import type { AdviceDraft } from "@/lib/staffApi";
 import type { AdviceDraftState } from "@/lib/useAdviceDraft";
 
@@ -23,7 +24,32 @@ function SafetyBlocker({ issues }: { issues: string[] }) {
   );
 }
 
+function BackTranslation({ text }: { text: string }) {
+  if (!text) return null;
+  return (
+    <div data-testid="back-translation" className="rounded-xl border border-ink/30 bg-lavender/45 p-3">
+      <p className="text-xs font-extrabold uppercase text-ink/70">
+        English Back-Translation (verify before sending)
+      </p>
+      <p className="mt-1 text-base font-semibold text-ink">{text}</p>
+    </div>
+  );
+}
+
+function SendGateNote({ gate }: { gate: SendGate }) {
+  if (gate.canSend && !gate.tamilEdited) return null;
+  const text = gate.canSend
+    ? "You edited the Tamil. The back-translation above is for the original draft; the server re-checks drugs and doses on send."
+    : gate.reason;
+  return (
+    <p role="status" data-testid="send-gate-note" className="rounded-xl border border-ink/30 bg-amberpulse/30 p-3 text-sm font-semibold text-ink">
+      {text}
+    </p>
+  );
+}
+
 export function AdviceReview({ advice, draft }: AdviceReviewProps) {
+  const gate = sendGate(draft, advice.adviceEn, advice.editedTa);
   return (
     <div className="space-y-4 rounded-xl border-2 border-ink/30 bg-paper p-4">
       <div className="space-y-1">
@@ -39,21 +65,15 @@ export function AdviceReview({ advice, draft }: AdviceReviewProps) {
         />
       </div>
 
-      {draft.back_translation_en ? (
-        <div data-testid="back-translation" className="rounded-xl border border-ink/30 bg-lavender/45 p-3">
-          <p className="text-xs font-extrabold uppercase text-ink/70">
-            English Back-Translation (verify before sending)
-          </p>
-          <p className="mt-1 text-base font-semibold text-ink">{draft.back_translation_en}</p>
-        </div>
-      ) : null}
+      <BackTranslation text={draft.back_translation_en} />
 
       <SafetyBlocker issues={draft.safety_issues} />
+      <SendGateNote gate={gate} />
 
       <button
         type="button"
         data-testid="send-advice-btn"
-        disabled={advice.busy || !advice.editedTa.trim() || !draft.can_send}
+        disabled={advice.busy || !gate.canSend}
         onClick={advice.send}
         className={`rounded-full border-2 border-ink bg-ink px-6 py-3 text-base font-extrabold text-paper disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS_RING}`}
       >

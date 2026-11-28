@@ -39,17 +39,6 @@ export interface AdviceDraftState {
   send: () => void;
 }
 
-function initialDraft(initialEn: string | null, initialTa: string | null): AdviceDraft | null {
-  if (!initialTa) return null;
-  return {
-    advice_en: initialEn || "",
-    advice_ta: initialTa,
-    back_translation_en: "",
-    safety_issues: [],
-    can_send: true,
-  };
-}
-
 function initialSent(code: string | null): AdviceSendResult | null {
   return code ? { advice_code: code, url: `/a/${code}` } : null;
 }
@@ -58,8 +47,10 @@ function initialSent(code: string | null): AdviceSendResult | null {
 export function useAdviceDraft(opts: AdviceDraftOptions): AdviceDraftState {
   const { encounterId, pin } = opts;
   const [adviceEn, setAdviceEn] = useState(opts.initialEn || "");
-  const [draft, setDraft] = useState(() => initialDraft(opts.initialEn, opts.initialTa));
-  const [editedTa, setEditedTa] = useState(opts.initialTa || "");
+  // A reload never restores a sendable draft: the back-translation is not stored, so the
+  // doctor must draft again before sending. Already-sent advice still shows via `sent`.
+  const [draft, setDraft] = useState<AdviceDraft | null>(null);
+  const [editedTa, setEditedTa] = useState("");
   const [sent, setSent] = useState(() => initialSent(opts.initialCode));
   const { busy, error, run } = useBusyTask();
 
