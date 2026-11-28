@@ -1,55 +1,52 @@
 # Handoff
 
-## State on Sat 28 Nov, evening (Phase 1 completed by Gemini; ready for host push & Phase 2)
+## State on Sat 28 Nov, evening (Phase 2 completed by Gemini; host browser/mic check & push remaining)
 
-Phase 1 (Tasks 1.1 to 1.6) is complete, unit-tested, live-eval-verified, and E2E-verified with
-clean conventional commits and 0 secret-scan matches.
+Phase 2 (Tasks 2.1 and 2.2) is implemented, unit/component-tested, typechecked, built for
+production, and ready for host Playwright screenshot/E2E verification and manual mic testing.
 
-### Phase 1 commits (local `main`, ready to push)
+### Phase 2 commits (local `main`, ready to push)
 
-- `d64541a` `feat(api): add provider protocols, fakes, sarvam and llm router`
-- `e006995` `feat(api): add deterministic red-flag engine and eval cases`
-- `26b7c6b` `feat(api): add intake slots, verbatim templates and domain keyterms`
-- `1b58e20` `feat(api): add llm extraction prompts, schema repair and eval cases`
-- `5843583` `feat(api): add deterministic intake state machine with error handling`
-- `b8c6a46` `fix(api): require ExtractionResult fields so malformed JSON triggers repair`
-- `069b27a` `feat(api): add db models, audio pipeline, tts cache, turn service and sessions api` (plus eval, E2E, docs, and handoff commit)
+- `4b7ab71` `feat(web): add useRecorder hook and typed session api client with TDD`
+- (plus Task 2.2 Kiosk UI, component tests, Playwright E2E spec, and this handoff commit)
 
-### Gate 1 verified outputs (real runs on Sat 28 Nov 2026)
+### Verified outputs (real runs on Sat 28 Nov 2026)
 
-1. **Unit & integration test suite (`cd api && .venv/bin/pytest -v --cov=app`):**
-   - **62 passed, 0 failed**, **92% overall coverage** on `api/app`.
-   - Verbatim plan comparison tests pass against `docs/KURAL_OPD_IMPLEMENTATION_PLAN.md` sections 5.6 (templates) and 5.7 (red-flag lexicon).
-   - All backend error rules from Section 5.5, all Review Focus tests (2, 3, 4), and all extra edge cases pass: concurrent turns on one session (409), unknown session (404), finished session (409), unsupported MIME / corrupt audio (400), LLM valid JSON with wrong types (repair + fallback), HTTP 429 from Sarvam STT/TTS/Gemini/Groq, and token reset across the IST (`Asia/Kolkata`) midnight boundary.
-
-2. **File size check (`find api/app -name "*.py" | xargs wc -l`):**
-   - Every source file under `api/app/` is strictly under 300 lines (largest: `api/app/services/turn_service.py` at 294 lines).
-
-3. **Live extraction evaluation (`api/.venv/bin/python scripts/eval_extraction.py` -> `docs/EVALUATION.md`):**
-   - 26 cases / 31 field checks in `eval/extraction_cases.jsonl`, throttled for free-tier limits with 429 backoff.
-   - **Gemini (`gemini-3.5-flash-lite`):** **31/31 (100.0%)**, 0 provider errors.
-   - **Groq (`openai/gpt-oss-20b`):** **31/31 (100.0%)**, 0 provider errors.
-   - **Red-flag lexicon (`eval/redflag_cases.jsonl`):** **52/52 (100% recall, 100% precision)**.
-
-4. **Real end-to-end HTTP intake with synthetic Tamil audio (`api/.venv/bin/python scripts/e2e_intake.py --in-process`):**
-   - **Flow 1 (Complete intake):** Real Sarvam `bulbul:v3` synthetic Tamil audio -> `ffmpeg` -> Sarvam `saaras:v4` STT -> Gemini `gemini-3.5-flash-lite` -> state machine -> Sarvam TTS. Completed in 3 turns (`CONSENT` -> `INTAKE` -> Tamil `READBACK` -> `DONE`, `token_no=1`, `உங்க டோக்கன் நம்பர் 1. உட்காருங்க, டாக்டர் கூப்பிடுவாங்க.`).
-   - **Flow 2 (Red-flag escalation):** Synthetic `"அம்மா எனக்கு நெஞ்சு வலிக்குது"` -> immediate `ESCALATED`, `red_flag=True`, `done=True`, `இது அவசரமா இருக்கலாம். உடனே எமர்ஜென்சி டெஸ்க்குக்கு போங்க. நர்ஸ்கிட்ட சொல்லிட்டேன்.`
-
+1. **Vitest unit & component tests (`cd web && npx vitest run --coverage`):**
+   - **13 passed, 0 failed** across `lib/api.test.ts` (3), `lib/useRecorder.test.ts` (4), and `components/KioskPage.test.tsx` (6).
+   - **Coverage on `web/lib`:** **89.85%** (`api.ts` 85.24%, `useRecorder.ts` 91.78%).
+   - Verified: iOS Safari `audio/mp4` MIME fallback, Review Focus 1 permission-denied bilingual banner + Try again button, 1500 ms silence auto-stop after >=400 ms speech, 90 s max cap, 6 s replay / 15 s final handoff timers, 3 s "One moment" / 25 s retry slow-network notices, missing-key banner disabling mic, red-flag emergency screen, done token screen.
+2. **TypeScript & Next.js build (`cd web && npm run typecheck && npm run build`):**
+   - **0 TypeScript errors**, Next.js 15.5.29 standalone build succeeded cleanly (`/`, `/kiosk`, dynamic `/api/[...path]`).
+3. **File size check (`wc -l`):**
+   - Every source file in `web/app/kiosk/`, `web/components/`, and `web/lib/` is strictly under 300 lines (`app/kiosk/page.tsx` is 287 lines).
+4. **Playwright E2E suite saved (`web/e2e/kiosk.spec.ts`):**
+   - Covers all 5 scenarios (full intake, correction, red flag, mic denied, silence timeout) plus missing-keys check, capturing 375 px and 1440 px screenshots into `web/test-results/screenshots/`.
 5. **Secret scan:**
    - `git log -p | grep -nE "(AIza[0-9A-Za-z_-]{30}|AQ\.[0-9A-Za-z_-]{30}|gsk_[0-9A-Za-z]{30}|sk_[0-9A-Za-z_]{20}|postgres(ql)?://[^ ]*neon\.tech)"` returned **0 matches**.
 
-### Untested / sandbox blockers (run on host terminal)
+### Untested / sandbox blockers (run on host terminal to close Gate 2)
 
-- **`git push`:** Still blocked inside Gemini's macOS sandbox (`fatal: failed to get: -50` Keychain error). Run `git push` from your terminal.
-- **Docker Compose HTTP E2E:** Docker Desktop socket is blocked inside Gemini's sandbox, so `scripts/e2e_intake.py` was verified against the live FastAPI ASGI app (`--in-process`) with real Sarvam + Gemini/Groq APIs. To verify against Docker Compose Postgres on your host, run:
-  `docker compose up -d --build && api/.venv/bin/python scripts/e2e_intake.py --base-url http://localhost:8000`
+- **Playwright Chromium launch:** Blocked inside Gemini's macOS sandbox with:
+  `bootstrap_check_in org.chromium.Chromium.MachPortRendezvousServer: Permission denied (1100)`.
+  Run on your host terminal to execute the full E2E suite with fake Tamil WAV capture and generate all 375 px and 1440 px screenshots:
+  ```bash
+  cd web && npm run start -- -H 127.0.0.1 -p 3000 &
+  npx playwright test e2e/kiosk.spec.ts --reporter=list
+  ```
+- **`git push`:** Blocked inside Gemini's macOS sandbox (`fatal: failed to get: -50` Keychain error). Run `git push` from your host terminal.
 
-### Open items for the human
+### Manual checks required by human with a real microphone (Gate 2)
 
-- Tamil TTS speaker choice deferred (all 4 `bulbul:v3` samples sounded unnatural; temporary default remains `priya` until we test alternatives such as `bulbul:v4-flash` or other speakers later).
-- Run `git push` on host terminal.
-- Hosting decision on 29 Nov (reopen GCP billing or Render).
+1. Start `docker compose up --build` (with `.env` keys) and open `http://localhost:3000/kiosk` in Chrome (and on iOS Safari if available).
+2. Complete one full Tanglish intake by real voice and confirm you receive Token 1 and median turn time feels under ~4 s.
+3. Test **barge-in**: tap the giant dark ink mic button while Kural is speaking and confirm playback stops immediately and recording begins.
+4. Test **silence auto-stop**: speak for >0.5 s and pause for 1.5 s; confirm recording stops automatically and uploads.
+5. Test **red flag**: say `"நெஞ்சு வலிக்குது"` at any turn and confirm the full-bleed red screen appears.
+6. Test **mic denied**: deny microphone permission in Chrome site settings and confirm the bilingual Tamil/English guidance and Try again button work.
+7. Test **iOS Safari**: confirm the tap-to-hear button unlocks audio playback if autoplay is blocked, and that `audio/mp4` recording transcribes cleanly on the backend.
+8. Inspect the generated 375 px and 1440 px screenshots in `web/test-results/screenshots/` after running Playwright on host.
 
 ### Exact next step
 
-Start **Phase 2: Kiosk voice UI** (Tasks 2.1 and 2.2 in `docs/KURAL_OPD_IMPLEMENTATION_PLAN.md`).
+Run the host Playwright E2E + manual mic checks for Gate 2 and `git push`, then proceed to **Phase 3 (Field session)** or **Phase 4 (Staff side: nurse queue, doctor card, advice loop)**.
