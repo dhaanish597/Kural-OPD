@@ -11,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from tests.db_helpers import fresh_test_engine
 from app.config import Settings
 from app.db.models import Encounter, UsageEvent
 from app.db.repo import EncounterRepo
@@ -37,7 +38,7 @@ def _make_app_and_session(
     llm: Any = None,
     settings: Settings | None = None,
 ):
-    engine = create_db_engine("sqlite:///:memory:")
+    engine = fresh_test_engine()
     init_db(engine)
     factory = make_session_factory(engine)
     cfg = settings or Settings(
@@ -196,7 +197,7 @@ def test_llm_falls_back_to_groq_and_logs_usage() -> None:
 
 
 def test_no_keys_session_reports_missing(clean_env: None) -> None:
-    engine = create_db_engine("sqlite:///:memory:")
+    engine = fresh_test_engine()
     init_db(engine)
     factory = make_session_factory(engine)
     app = create_app(
@@ -288,7 +289,7 @@ async def test_concurrent_turns_for_same_session_return_409_without_corruption()
 
 
 def test_token_numbers_reset_at_ist_midnight_boundary() -> None:
-    engine = create_db_engine("sqlite:///:memory:")
+    engine = fresh_test_engine()
     init_db(engine)
     factory = make_session_factory(engine)
     with factory() as db:

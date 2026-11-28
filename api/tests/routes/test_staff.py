@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
+from tests.db_helpers import fresh_test_engine
 from app.config import Settings
 from app.db.models import AudioBlob, Encounter, Turn, utcnow
 from app.db.session import create_db_engine, init_db, make_session_factory
@@ -14,7 +15,7 @@ from app.providers.llm_router import LLMRouter
 
 
 def _make_seeded_client(staff_pin: str = ""):
-    engine = create_db_engine("sqlite:///:memory:")
+    engine = fresh_test_engine()
     init_db(engine)
     factory = make_session_factory(engine)
     now = utcnow()

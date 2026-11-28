@@ -7,6 +7,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from tests.db_helpers import fresh_test_engine
 from app.config import Settings
 from app.db.models import Encounter, UsageEvent
 from app.db.session import create_db_engine, init_db, make_session_factory
@@ -30,7 +31,7 @@ def _silent_wav() -> bytes:
 
 
 def test_daily_limit_returns_polite_reply() -> None:
-    engine = create_db_engine("sqlite:///:memory:")
+    engine = fresh_test_engine()
     init_db(engine)
     factory = make_session_factory(engine)
     llm = FakeLLM(
@@ -84,7 +85,7 @@ def test_daily_limit_returns_polite_reply() -> None:
 
 
 def test_upload_over_5mb_rejected_with_400() -> None:
-    engine = create_db_engine("sqlite:///:memory:")
+    engine = fresh_test_engine()
     init_db(engine)
     factory = make_session_factory(engine)
     app = create_app(
@@ -106,7 +107,7 @@ def test_upload_over_5mb_rejected_with_400() -> None:
 
 
 def test_metrics_endpoint_returns_provider_stats() -> None:
-    engine = create_db_engine("sqlite:///:memory:")
+    engine = fresh_test_engine()
     init_db(engine)
     factory = make_session_factory(engine)
     with factory() as db:
@@ -140,7 +141,7 @@ def test_metrics_endpoint_returns_provider_stats() -> None:
 def test_seed_demo_respects_flag_and_creates_3_encounters() -> None:
     from scripts.seed_demo import seed_database
 
-    engine = create_db_engine("sqlite:///:memory:")
+    engine = fresh_test_engine()
     init_db(engine)
     factory = make_session_factory(engine)
 
