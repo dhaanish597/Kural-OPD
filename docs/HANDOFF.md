@@ -1,6 +1,21 @@
 # Handoff
 
-## State on Sat 28 Nov, evening (Phase 0 completed by Gemini; Gate 0 host steps remaining)
+## State on Sat 28 Nov, evening (Phase 0 completed by Gemini; Gate 0 passed on the host)
+
+### Gate 0 host checks (run by Claude Code on the host, Sat 28 Nov)
+
+- `git push -u origin main`: exit 0, new branch `main`, remote head `083bb5b`. Secret scan before push: no matches.
+- Fresh clone of `083bb5b` into `/tmp/kural-opd-gate0`, no `.env`, no key variables in the shell:
+  `docker compose up -d --build` exit 0; `db` healthy, `api` and `web` up.
+- `curl -s http://localhost:8000/api/health` and `curl -s http://localhost:3000/api/health`: both HTTP 200,
+  `{"status":"ok","db":true,"providers":{"stt":false,"tts":false,"llm":null}}`
+- `http://localhost:3000`: HTTP 200. Landing page and bilingual KeyBanner seen at 1440 px and 375 px.
+  No horizontal scroll at 375 px (`scrollWidth` 375). No console errors.
+- `docker compose down -v`: exit 0, no containers, volumes or listeners on 8000/3000 left.
+- `scripts/check_keys.py`: Sarvam, Gemini, Groq and Neon all OK.
+- `scripts/spike_llm.py` on the host: Gemini `gemini-3.5-flash-lite` 2082 ms and Groq
+  `openai/gpt-oss-20b` 958 ms, both returned JSON. Single runs, not a latency benchmark.
+  Groq returned `chief_complaint_ta`, `consent` and `confirm` as null.
 
 Phase 0 (Tasks 0.1, 0.2, 0.3) is implemented, unit-tested, and spike-verified locally with three
 clean conventional commits (0 secret-scan matches).
