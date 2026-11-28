@@ -17,13 +17,13 @@ from app.providers.llm_router import LLMRouter
 
 
 class ExtractionResult(BaseModel):
-    updates: dict[str, Any] = Field(default_factory=dict)
-    gloss_en: str = ""
+    updates: dict[str, Any]
+    gloss_en: str
     quote_ta: str | None = None
-    is_medical_question: bool = False
+    is_medical_question: bool
     consent: Literal["yes", "no", "unclear"] | None = None
     confirm: Literal["yes", "no", "unclear"] | None = None
-    detected_language: Literal["ta", "en", "mixed", "other"] = "ta"
+    detected_language: Literal["ta", "en", "mixed", "other"]
 
 
 class ReadbackSchema(BaseModel):
@@ -69,7 +69,9 @@ async def extract(
         try:
             return ExtractionResult.model_validate(_strip_null_updates(raw2))
         except ValidationError as second_err:
-            raise ProviderError(f"Extraction validation failed after repair: {second_err}") from second_err
+            raise ProviderError(
+                f"Extraction validation failed after repair: {second_err}"
+            ) from second_err
 
 
 def _fallback_readback(state: IntakeState) -> str:
