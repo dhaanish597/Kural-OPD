@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 const workflow = [
   { number: "01", title: "Speak naturally", detail: "Tamil, Tanglish, and the words people already use." },
@@ -33,7 +34,13 @@ export function HomeLanding() {
         </div>
 
         <div className="hero-art" aria-label="Illustration of a spoken voice becoming a care note" role="img">
+          <Image className="hero-portrait" src="/images/kural-voice-portrait.png" alt="" fill priority sizes="(max-width: 850px) 100vw, 48vw" />
           <div className="art-topline"><span>ONE VOICE, A CLEARER START</span><span>01 — 03</span></div>
+          <svg className="flow-lines" viewBox="0 0 600 440" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M-60 308 C 92 255, 132 416, 268 332 S 412 169, 658 225" />
+            <path d="M-70 334 C 86 284, 143 438, 279 352 S 420 194, 668 248" />
+            <path d="M-75 363 C 92 312, 151 461, 293 373 S 431 221, 668 274" />
+          </svg>
           <div className="orbit orbit-one" /><div className="orbit orbit-two" />
           <div className="orbit-label label-tamil"><span lang="ta">தமிழ்</span> <i /></div>
           <div className="orbit-label label-tanglish"><i /> Tanglish</div>
@@ -46,6 +53,12 @@ export function HomeLanding() {
 
       <div className="trust-strip" aria-label="Kural principles">
         <span><b>01</b> Tamil + Tanglish, naturally</span><span><b>02</b> Patient confirms what was heard</span><span><b>03</b> Clinician stays in control</span>
+      </div>
+
+      <div className="signal-marquee" aria-label="Speak, understand, prepare, confirm">
+        <div className="signal-marquee-track" aria-hidden="true">
+          {[0, 1].map((loop) => <span className="signal-marquee-group" key={loop}><span>Speak</span><i /> <span>Understand</span><i /> <span>Prepare</span><i /> <span>Confirm</span><i /> <span lang="ta">குரல்</span><i /></span>)}
+        </div>
       </div>
 
       <section className="workflow-section" id="how-it-works">
