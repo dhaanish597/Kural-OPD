@@ -1,8 +1,20 @@
-# Providers: verified facts
+# Providers: verified facts and sourced pricing
 
 Checked on Sat 28 Nov 2026 with the project keys. These override the model defaults written in the
 implementation plan. Extended with Phase 0 spike results (`scripts/spike_sarvam.py`,
-`scripts/spike_llm.py`).
+`scripts/spike_llm.py`) and official pricing links.
+
+## Verified Pricing (Checked 2026-11-28)
+
+| Provider & Model | Rate | Plan / Tier | Source |
+|---|---|---|---|
+| Sarvam STT (`saaras:v4`) | INR 0.49 / minute | Pay-as-you-go | [Sarvam API Pricing](https://www.sarvam.ai/api-pricing) |
+| Sarvam TTS (`bulbul:v3`) | INR 3.00 / 1,000 chars | Pay-as-you-go | [Sarvam API Pricing](https://www.sarvam.ai/api-pricing) |
+| Sarvam TTS (`bulbul:v4-flash`) | INR 2.00 / 1,000 chars | Pay-as-you-go | [Sarvam API Pricing](https://www.sarvam.ai/api-pricing) |
+| Google Gemini (`gemini-3.5-flash-lite`) | Free tier on AI Studio; paid $0.30 / 1M input, $2.50 / 1M output (Global) | Free tier (current key) / Paid | [Google AI Studio Pricing](https://aistudio.google.com/docs/pricing), [Model Garden Pricing](https://cloud.google.com/model-garden/pricing) |
+| Groq (`openai/gpt-oss-20b`) | $0.075 / 1M input ($0.037 cached), $0.30 / 1M output | Developer / Free tier | [Groq GPT-OSS 20B Docs](https://console.groq.com/docs/model/openai/gpt-oss-20b) |
+| Google Cloud Run | Usage-based vCPU-s & GiB-s after monthly free tier (requires active billing account) | Pay-as-you-go + free tier | [Google Cloud Run Pricing](https://cloud.google.com/run/pricing) |
+| Neon Postgres | $0/mo (100 CU-hrs/mo, 1 GB storage, 5 GB egress); Launch $0.106/CU-hr, $0.35/GB-mo | Free plan (current project) | [Neon Pricing](https://neon.com/pricing) |
 
 ## Sarvam (speech)
 
@@ -30,27 +42,14 @@ WAV with `ffmpeg`:
 | `synthetic_tamil` | `translate` | 1498 ms | `ta-IN` / 1.0 | `I have had a headache and fever for three days.` |
 
 Pinned STT parameters: `SARVAM_STT_MODEL=saaras:v4`, `SARVAM_STT_MODE=codemix`, `language_code=unknown`.
-Note: numbers in Tanglish can arrive as digits (`2 நாளா`), so extraction must handle both Tamil words and digits.
+Note: numbers in Tanglish can arrive as digits (`2 நாளா`), so extraction handles both Tamil words and digits.
 
 ### Phase 0.2 TTS Speaker Samples (`bulbul:v3`, `CONSENT` line, `pace=0.9`, `22050 Hz`)
 
-`bulbul:v3` valid speakers (from API): aditya, ritu, ashutosh, priya, neha, rahul, pooja, rohan,
-simran, kavya, amit, dev, ishita, shreya, ratan, varun, manan, sumit, roopa, kabir, aayan, shubh,
-advait, anand, tanya, tarun, sunny, mani, gokul, vijay, shruti, suhani, mohit, kavitha, rehan,
-soham, rupali.
-
-Saved four Tamil speaker samples and one English sample under `eval/audio/` (gitignored) for human
-listening and final selection:
-
-| File | Lang | Speaker | Latency | Size |
-|---|---|---|---|---|
-| `eval/audio/tts_bulbul_v3_ta_priya.wav` | `ta-IN` | `priya` | 2453 ms | 459,816 B |
-| `eval/audio/tts_bulbul_v3_ta_kavitha.wav` | `ta-IN` | `kavitha` | 2573 ms | 450,206 B |
-| `eval/audio/tts_bulbul_v3_ta_shruti.wav` | `ta-IN` | `shruti` | 2342 ms | 521,624 B |
-| `eval/audio/tts_bulbul_v3_ta_anand.wav` | `ta-IN` | `anand` | 2618 ms | 450,500 B |
-| `eval/audio/tts_bulbul_v3_en_priya.wav` | `en-IN` | `priya` | 2083 ms | 404,494 B |
-
-Temporary default in `.env.example` and `Settings`: `priya` (pending human choice after listening).
+Saved four Tamil speaker samples (`priya`, `kavitha`, `shruti`, `anand`) and one English sample
+(`priya`) under `eval/audio/` (gitignored). Human feedback: all four `bulbul:v3` Tamil samples
+sounded unnatural, so final speaker choice is deferred (temporary default remains `priya`; consider
+auditioning `bulbul:v4-flash` persona voices tomorrow).
 
 ## LLM
 
@@ -59,30 +58,15 @@ Temporary default in `.env.example` and `Settings`: `priya` (pending human choic
 | `gemini-2.5-flash` | HTTP 404: not available to new users. Do not use. |
 | `llama-3.3-70b-versatile` (Groq) | Not in this account's model list. Do not use. |
 
-### Phase 0.3 LLM Spike (`scripts/spike_llm.py`, 28 Nov 2026)
+### Phase 1 Live Extraction Eval (`scripts/eval_extraction.py`, 28 Nov 2026)
 
-Input transcript: `"2 நாளா fever இருக்கு, night-ல ரொம்ப cough."`
-
-| Provider | Model | Latency | Valid JSON | Extracted key fields |
-|---|---|---|---|---|
-| Gemini | `gemini-3.5-flash-lite` | 967 ms | Yes | `duration_days=2.0`, `chief_complaint_en="fever, cough"`, `associated_symptoms_en=["cough"]`, `detected_language="mixed"` |
-| Groq | `openai/gpt-oss-20b` | 1228 ms | Yes | `duration_days=2`, `chief_complaint_en="fever and cough"`, `associated_symptoms_en=["cough"]`, `detected_language="mixed"` |
-
-Starting defaults: `GEMINI_MODEL=gemini-3.5-flash-lite`, `GROQ_MODEL=openai/gpt-oss-20b`.
-Confirm with the Phase 1 extraction eval set (`eval/extraction_cases.jsonl`) before treating them as final.
-
-Note on Gemini SDK TLS in sandboxed macOS: `google-genai` 3.6.1 uses `truststore` / `httpx2` which
-fails with `OSStatus -26276` inside sandboxed macOS sessions. Using `httpx` with `certifi.where()`
-against the REST `generateContent` endpoint works reliably in both sandboxed macOS and Linux containers.
-
-The Gemini key is on the **free tier**. Check current rate limits, throttle the live eval, and treat
-HTTP 429 and 503 as normal: retry once, then fall back to Groq.
+- **Gemini (`gemini-3.5-flash-lite`):** **31/31 (100.0%)** across 26 cases (`docs/EVALUATION.md`), 0 provider errors when throttled.
+- **Groq (`openai/gpt-oss-20b`):** **31/31 (100.0%)** across 26 cases (`docs/EVALUATION.md`), 0 provider errors when throttled.
 
 ## Database and hosting
 
 - Neon project `kural-opd`, AWS `ap-southeast-1` (Singapore). Neon offered no India region, so the
-  README and deck must not claim India-region storage while Neon is used.
-- Neon URLs start `postgresql://`. SQLAlchemy with psycopg 3 needs `postgresql+psycopg://` (handled
-  automatically in `api/app/config.py`).
-- All four Google Cloud billing accounts on this Google login show **Closed**, so Cloud Run cannot
-  deploy today. Hosting (reopen billing, or Render as the plan's fallback) is decided on 29 Nov.
+  README and deck do not claim India-region storage while Neon is used.
+- Neon URLs start `postgresql://`. `api/app/config.py` normalizes them to `postgresql+psycopg://`.
+- All four Google Cloud billing accounts on this Google login show **Closed**, so hosting (reopen
+  billing or Render) is decided on 29 Nov.

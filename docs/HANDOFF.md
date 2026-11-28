@@ -1,45 +1,52 @@
-# Handoff
+# Handoff for Claude Code (Sun 29 Nov 2026)
 
-## State on Sat 28 Nov, evening (Phase 4 completed by Gemini; host browser & push remaining)
+Gemini completed Phases 0, 1, 2, 4, plus Tasks 5.1, 6.1, 6.2, and draft docs (6.3) on Sat 28 Nov.
+No production deployment was performed. All local commits passed the secret scan (0 matches).
 
-Phase 4 (Tasks 4.1, 4.2, and 4.3: Nurse Queue, Doctor Card, Tamil Advice Loop, `STAFF_PIN`,
-audio endpoint, and advice drug/number safety guardrail) is implemented and verified with TDD.
+## 1. What works with real verified evidence
 
-### Phase 4 commits (local `main`, ready to push)
+- **Backend unit & integration tests (`cd api && .venv/bin/pytest -q --cov=app`):**
+  - **73 passed, 0 failed**, **92% overall coverage** on `api/app`.
+  - Verbatim plan comparison tests pass against `docs/KURAL_OPD_IMPLEMENTATION_PLAN.md` sections 5.6 (templates) and 5.7 (red-flag lexicon).
+  - Covers every backend error rule in Section 5.5, Review Focus 2/3/4/5, plus extra edge cases: concurrent session turn lock (HTTP 409), unknown/finished session (404/409), unsupported MIME / corrupt audio / >5 MB upload (400), malformed & wrong-type LLM JSON repair, HTTP 429 retry/fallback across all 4 providers, IST (`Asia/Kolkata`) midnight token reset, `DAILY_TURN_LIMIT` polite HTTP 200 cap, constant-time `STAFF_PIN` guard, advice drug-name & number fidelity guardrail blocking Send with HTTP 422, 12-char (`secrets.token_urlsafe(9)`) unguessable advice codes, PII-free `GET /api/advice/{code}`, `GET /api/metrics`, and `SEED_DEMO=1` synthetic seed script.
+- **Frontend unit & component tests (`cd web && npx vitest run --coverage`):**
+  - **18 passed, 0 failed**, **>85% coverage** on `web/lib` (`api.ts`, `useRecorder.ts`, `staffApi.ts`, `beep.ts`).
+  - `cd web && npm run typecheck && npm run build`: **0 TypeScript errors**, Next.js 15.5.29 standalone build passed for `/`, `/kiosk`, `/nurse`, `/doctor/[id]`, `/a/[code]`, and dynamic runtime proxy `/api/[...path]`.
+- **Live evaluations (real API keys, Sat 28 Nov 2026):**
+  - `api/.venv/bin/python scripts/eval_redflags.py`: **52/52 (100.0% recall, 100.0% precision)**.
+  - `api/.venv/bin/python scripts/eval_extraction.py` (`docs/EVALUATION.md`): **Gemini (`gemini-3.5-flash-lite`) 31/31 (100.0%)**, **Groq (`openai/gpt-oss-20b`) 31/31 (100.0%)**, 0 provider errors when throttled.
+  - `api/.venv/bin/python scripts/e2e_intake.py --in-process`: real Sarvam TTS -> ffmpeg -> Sarvam STT -> Gemini -> state machine -> Sarvam TTS completed full 3-turn intake (`token_no=1`) and immediate chest-pain red-flag escalation (`ESCALATED`).
+- **Code quality & security audit:**
+  - Every Python file in `api/app/` and every TS/TSX file in `web/` is strictly under 300 lines.
+  - Zero em dashes in UI copy, `README.md`, or `docs/DECISIONS.md`.
+  - Secret scan (`git log -p | grep -nE ...`) returned **0 matches**.
+  - `docs/PROVIDERS.md` contains verified 2026-11-28 pricing and official source URLs for Sarvam, Gemini, Groq, Cloud Run, and Neon.
 
-- Backend (`feat(api): add staff queue, doctor card, audio endpoint, STAFF_PIN and advice safety guardrail`)
-- Frontend + E2E + Handoff (committed in this turn)
+## 2. What is untested (blocked inside Gemini's macOS sandbox)
 
-### Verified outputs (real runs on Sat 28 Nov 2026)
+1. **`git push`:** Blocked in sandbox by macOS Keychain (`fatal: failed to get: -50`). Local `main` is ahead of `origin/main` and needs `git push` from the host terminal.
+2. **Docker Compose & `scripts/clean_clone_check.sh`:** Docker Desktop socket (`/Users/dhaanish/.docker/run/docker.sock`) returned `Operation not permitted` in sandbox. `bash -n scripts/clean_clone_check.sh` passed, but full `docker compose up --build` and `bash scripts/clean_clone_check.sh` must be run on host after pushing.
+3. **Playwright real Chromium E2E & screenshots:** Chromium launch failed in sandbox (`bootstrap_check_in org.chromium.Chromium.MachPortRendezvousServer: Permission denied (1100)`). `web/e2e/kiosk.spec.ts` is saved and ready to run on host to inspect 375 px and 1440 px screenshots.
+4. **Human audio & field tests:** No real microphone recording, iOS Safari test, Tamil TTS speaker selection, or Phase 3 clinic field session has been performed yet.
 
-1. **Backend pytest suite (`cd api && .venv/bin/pytest -v --cov=app`):**
-   - **69 passed, 0 failed**, **>91% overall coverage** on `api/app`.
-   - Verified: IST today-only newest-first `/api/queue`, red-flag flagging + `/dismiss-alert`, constant-time `STAFF_PIN` enforcement (401/200) on `/api/queue` and `/api/encounters/*`, full `EncounterCard` sections, `/api/audio/{audio_id}` raw bytes + MIME, English advice dictation + `ADVICE_SYSTEM_PROMPT` draft + back-translation, deterministic drug-name & number fidelity guardrail blocking Send with HTTP 422 on dropped/invented drugs or numbers, 12-char (`secrets.token_urlsafe(9)`, 72-bit) unguessable `advice_code`, and login-free `/api/advice/{code}` exposing ONLY `{"advice_ta", "audio_id"}` with zero patient PII.
-2. **Frontend Vitest suite (`cd web && npx vitest run --coverage`):**
-   - **15 passed, 0 failed** across `lib/api.test.ts`, `lib/useRecorder.test.ts`, `components/KioskPage.test.tsx`, and `components/StaffPages.test.tsx`.
-3. **TypeScript & Next.js production build (`cd web && npm run typecheck && npm run build`):**
-   - **0 TypeScript errors**, standalone build passed cleanly for `/`, `/kiosk`, `/nurse`, `/doctor/[id]`, `/a/[code]`, and `/api/[...path]`.
-4. **File size check (`wc -l`):**
-   - Every Python file in `api/app/` and every TSX/TS file in `web/` is strictly under 300 lines.
-5. **Secret scan:**
-   - `git log -p | grep -nE "(AIza[0-9A-Za-z_-]{30}|AQ\.[0-9A-Za-z_-]{30}|gsk_[0-9A-Za-z]{30}|sk_[0-9A-Za-z_]{20}|postgres(ql)?://[^ ]*neon\.tech)"` returned **0 matches**.
+## 3. Known shortcuts and open items
 
-### Untested / sandbox blockers (run on host terminal to close Gate 4)
+- **Tamil TTS voice:** All 4 `bulbul:v3` samples (`priya`, `kavitha`, `shruti`, `anand`) sounded unnatural to the human; temporary default remains `priya`. Audition `bulbul:v4-flash` persona voices tomorrow.
+- **Per-session concurrency lock:** Uses an in-process `asyncio.Lock` in `TurnService` (sufficient for single-worker Cloud Run/Render; if scaling to multiple replicas, move to Postgres `SELECT ... FOR UPDATE`).
+- **TODO markers in `README.md` & `docs/BUILD_BY_VOICE.md`:** Field notes/quotes, sourced market numbers, live link, video link, `docs/USAGE.md` (after 10 live intakes), and Wispr Flow screenshots/word counts are explicitly marked `TODO` / `[HUMAN TO FILL]`.
+- **Untracked local build dirs:** `api/kural_opd_api.egg-info/`, `web/tsconfig.tsbuildinfo`, and `web/test-results/` are untracked (kept out of git).
 
-- **Playwright Chromium launch:** Still blocked inside Gemini's macOS sandbox (`MachPortRendezvousServer: Permission denied (1100)`). Run both specs on your host terminal to verify and capture all screenshots:
-  ```bash
-  cd web && npm run start -- -H 127.0.0.1 -p 3000 &
-  npx playwright test e2e/kiosk.spec.ts e2e/full-loop.spec.ts --reporter=list
-  ```
-- **`git push`:** Still blocked inside Gemini's macOS sandbox (`fatal: failed to get: -50` Keychain error). Run `git push` from your host terminal.
+## 4. Human manual checks (Sun 29 Nov)
 
-### Manual Gate 4 check (host browser + Docker Compose)
+1. Run `git push` from host terminal, then `bash scripts/clean_clone_check.sh`.
+2. Run Playwright E2E on host (`cd web && npm run start -- -H 127.0.0.1 -p 3000 & npx playwright test e2e/kiosk.spec.ts`) and inspect 375 px & 1440 px screenshots in `web/test-results/screenshots/`.
+3. With `docker compose up --build` and `.env`, test the full two-window loop (`/kiosk` + `/nurse` with **Enable Sound**) using a real mic (and iOS Safari if available): Tanglish intake, barge-in, silence auto-stop, red-flag beep, doctor card audio, advice draft/back-translation/Send, and `/a/[code]` playback.
+4. Run **Phase 3 field session** (clinic/pharmacy observation, 5+ outside testers, 20 consented recordings in `eval/audio/field/` + `labels.jsonl`, native Tamil speaker check of `templates.py`, 15 s testimonial).
 
-1. Run `docker compose up --build` (with `.env` keys).
-2. Open two windows: `http://localhost:3000/kiosk` and `http://localhost:3000/nurse` (click **Enable Sound** on `/nurse`).
-3. Complete a kiosk intake -> confirm row appears on `/nurse` -> click row to open `/doctor/[id]` -> play patient audio -> draft English advice -> verify Tamil + back-translation -> click Send -> open the `/a/[code]` link (or scan QR on phone) and play Tamil audio.
-4. Run a red-flag intake (`"நெஞ்சு வலிக்குது"`) on `/kiosk` -> confirm `/nurse` pins the red row and beeps.
+## 5. Next steps for Claude Code in priority order
 
-### Exact next step
-
-Run `git push` and host Gate 4 checks, complete tomorrow's **Phase 3 field session**, and then continue with **Tasks 5.1, 6.1, 6.2, and draft docs**.
+1. **Review Gemini's commits & run host checks:** Run `git push`, `bash scripts/clean_clone_check.sh`, and `npx playwright test` on host; visually inspect screenshots and fix any layout polish issues.
+2. **Phase 3 follow-up:** Read `docs/FIELD_NOTES.md`, fix top usability findings (<30 min each), audition `bulbul:v4-flash` Tamil voices if needed, and run `api/.venv/bin/python scripts/eval_stt.py` on field recordings.
+3. **Phase 5.2 Deploy:** Resolve hosting choice (reopen GCP billing for Cloud Run or deploy to Render) + Neon Postgres, verify live HTTPS link on mobile data, and run 10 live intakes.
+4. **Phase 6.1/6.3 Finalize docs:** Run `scripts/usage_report.py` -> `docs/USAGE.md`, fill all `TODO` sections in `README.md` and `docs/EVALUATION.md`, and re-run `scripts/clean_clone_check.sh`.
+5. **Phases 7, 8, 9:** Support 3-minute YouTube demo video, build HTML->PDF pitch deck verified with `pdftotext`, and complete Section 13 pre-submit checklist.

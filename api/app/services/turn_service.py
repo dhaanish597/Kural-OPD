@@ -171,6 +171,13 @@ class TurnService:
             state = IntakeState.model_validate(enc.state)
             if state.phase in TERMINAL_PHASES:
                 raise SessionFinishedError("Session is already finished")
+            if repo.count_patient_turns_for_ist_day() >= self._settings.daily_turn_limit:
+                return self._build_reply(
+                    enc,
+                    state,
+                    "இன்றைய டெமோ வரம்பு முடிந்துவிட்டது, நாளை முயற்சிக்கவும். Demo limit reached, please try tomorrow.",
+                    None,
+                )
 
             patient_audio_id = repo.save_audio(mime=mime, data=audio)
             transcript, stt_ms = await self._transcribe(db, enc.id, wav16k)

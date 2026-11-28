@@ -10,48 +10,72 @@ Each entry records a choice made during the build, the alternative rejected, and
 
 ## 2. Treat empty environment strings as unset in Settings
 
-- **Decision:** Strip empty or whitespace-only environment variable values before Pydantic validation in `api/app/config.py` so defaulted settings (such as `GEMINI_MODEL`, `GROQ_MODEL`, `DATABASE_URL`, `DAILY_TURN_LIMIT`) fall back to their defaults, and also provide defaults via `${VAR:-default}` in `docker-compose.yml`.
+- **Decision:** Strip empty or whitespace-only environment variable values before Pydantic validation in `api/app/config.py` so defaulted settings fall back to their defaults, and also provide defaults via `${VAR:-default}` in `docker-compose.yml`.
 - **Alternative rejected:** Passing `${VAR:-}` in Compose without empty-string handling in `Settings`.
-- **Why:** When `.env` is absent, Compose interpolation with `${VAR:-}` passes empty strings into the container, which would overwrite model defaults or raise integer validation errors for `DAILY_TURN_LIMIT` and `SEED_DEMO`.
+- **Why:** When `.env` is absent, empty strings would overwrite model defaults or break integer parsing for `DAILY_TURN_LIMIT` and `SEED_DEMO`.
 
 ## 3. Respect `$PORT` in both Dockerfiles and omit host DB port publishing
 
-- **Decision:** Both `api/Dockerfile` and `web/Dockerfile` bind to `0.0.0.0` on `${PORT:-8000}` and `${PORT:-3000}` respectively, and `docker-compose.yml` does not publish Postgres port 5432 to the host.
+- **Decision:** Both `api/Dockerfile` and `web/Dockerfile` bind to `0.0.0.0` on `${PORT:-8000}` and `${PORT:-3000}`, and `docker-compose.yml` does not publish Postgres port 5432 to the host.
 - **Alternative rejected:** Hardcoding ports 8000/3000 and publishing `5432:5432`.
-- **Why:** Cloud Run and Render inject `$PORT` at runtime, so both containers must listen on `$PORT` when set. The developer machine already runs a local Postgres on port 5432, and the API talks to Postgres over the internal Compose network.
+- **Why:** Cloud Run and Render inject `$PORT` at runtime, and local machines may already run Postgres on port 5432.
 
-## 4. Normalize `postgresql://` URLs to `postgresql+psycopg://`
+## 4. Turn-based HTTP voice upload instead of WebRTC or Pipecat streaming
 
-- **Decision:** Automatically rewrite `postgresql://` and `postgres://` prefixes to `postgresql+psycopg://` in `Settings` when building the SQLAlchemy engine URL.
-- **Alternative rejected:** Requiring operators to manually edit Neon connection strings.
-- **Why:** Neon provides `postgresql://` connection strings, while SQLAlchemy 2 with psycopg 3 requires the `postgresql+psycopg://` dialect prefix.
+- **Decision:** Record one patient utterance per turn in the browser and upload it over HTTPS `POST /api/sessions/{id}/turns`.
+- **Alternative rejected:** Full-duplex WebRTC streaming with Pipecat.
+- **Why:** Turn-based HTTP works cleanly over Cloud Run/Render without sticky WebSocket sessions, is straightforward to unit-test and debug, and keeps median turn latency low while meeting Round 2 rules.
 
-## 5. Reject concurrent turns on the same session with HTTP 409
+## 5. Hybrid architecture: deterministic state machine + LLM only for extraction
 
-- **Decision:** Guard each `session_id` with a non-blocking `asyncio.Lock` check in `TurnService.handle_turn` and return HTTP 409 Conflict if a second turn arrives while the first is still running.
-- **Alternative rejected:** Allowing concurrent turns to race on `enc.state` JSONB or silently queuing overlapping audio uploads.
-- **Why:** Prevents lost updates and out-of-order slot transitions if a patient double-taps the mic button.
+- **Decision:** Use deterministic Python code (`slots.py`, `state.py`, `redflags.py`, `templates.py`) for control flow, safety escalation, and spoken prompts, and restrict the LLM strictly to structured JSON extraction, read-back phrasing, clinical summary, and doctor-reviewed advice translation.
+- **Alternative rejected:** Free-form autonomous LLM conversation loop.
+- **Why:** Clinical OPD intake cannot risk hallucinated diagnoses, missed red flags, or off-script medical advice. Deterministic control guarantees every red flag interrupts immediately and every question follows clinic policy.
 
-## 6. Explicit HTTP errors for unknown/finished sessions and corrupt audio
-
-- **Decision:** Return HTTP 404 for unknown session IDs, HTTP 409 for turns sent to finished (`DONE`, `ESCALATED`, `HANDOFF`) sessions, and HTTP 400 for unsupported MIME types or corrupt audio that `ffmpeg` cannot decode.
-- **Alternative rejected:** Returning HTTP 500 or silently ignoring bad uploads.
-- **Why:** Keeps client error recovery explicit and testable without crashing the API.
-
-## 7. Reset daily token numbers at 00:00 IST (`Asia/Kolkata`)
-
-- **Decision:** Compute `next_token_for_ist_day` using `ZoneInfo("Asia/Kolkata")` calendar day boundaries converted to UTC.
-- **Alternative rejected:** Grouping tokens by UTC calendar date.
-- **Why:** UTC midnight falls at 05:30 IST, which would split early-morning or late-night Tamil Nadu clinic sessions incorrectly.
-
-## 8. Negations intentionally trigger red flags
+## 6. Negations intentionally trigger red flags
 
 - **Decision:** Match the deterministic red-flag lexicon by normalized substring without negation suppression (e.g., "நெஞ்சு வலி இல்ல" still escalates).
 - **Alternative rejected:** LLM or rule-based negation filtering before escalation.
 - **Why:** Over-alerting with a one-click nurse Dismiss button is safer than missing an acute cardiac, stroke, or self-harm presentation due to ASR noise.
 
-## 9. Transliterate patient names to English/Latin letters for the doctor card
+## 7. Spoken read-back with single-field voice correction
 
-- **Decision:** Instruct `EXTRACTION_SYSTEM_PROMPT` to write `updates.name` in English/Latin letters while keeping verbatim Tamil phrases in `quote_ta`.
-- **Alternative rejected:** Leaving names in mixed Tamil/Latin scripts depending on STT output.
-- **Why:** Ensures consistent, fast English scanning on the nurse queue and 10-second doctor card.
+- **Decision:** After collecting slots (or hitting `MAX_FOLLOW_UPS = 8`), Kural speaks a short Tamil read-back and lets the patient confirm or correct a single field by voice without restarting.
+- **Alternative rejected:** Skipping read-back and sending raw transcripts directly to the doctor.
+- **Why:** Elderly speakers and code-mixed Tamil/Tanglish ASR can mishear drug names or durations; spoken confirmation catches errors before the doctor reads the card.
+
+## 8. Sarvam AI for both Tamil STT and TTS
+
+- **Decision:** Use Sarvam `saaras:v4` (`codemix`, `language_code=unknown`, clinical `keyterms`) for STT and `bulbul:v3` for TTS.
+- **Alternative rejected:** Mixing Whisper/Deepgram STT with a separate Tamil TTS vendor.
+- **Why:** `saaras:v4` handles Tamil-English code-mixing natively in ~350-380 ms, and one speech vendor simplifies billing and key management.
+
+## 9. Gemini (`gemini-3.5-flash-lite`) primary with Groq (`openai/gpt-oss-20b`) automatic fallback
+
+- **Decision:** Route LLM JSON calls through `LLMRouter` using `gemini-3.5-flash-lite` (1 retry) with automatic fallback to Groq `openai/gpt-oss-20b` (both scored 31/31 = 100% on `eval/extraction_cases.jsonl`).
+- **Alternative rejected:** Single-provider LLM or plan's original `gemini-2.5-flash` / `llama-3.3-70b-versatile` (both unavailable on current project keys).
+- **Why:** Removes single-vendor free-tier 429/503 risk during live judging.
+
+## 10. Local Postgres container in Compose + Neon in production (not Supabase)
+
+- **Decision:** Use `postgres:16-alpine` in `docker-compose.yml` (boots with zero secrets) and Neon Postgres for production, normalizing `postgresql://` to `postgresql+psycopg://` in `Settings`.
+- **Alternative rejected:** Supabase.
+- **Why:** Round 2 requires `docker compose up` from a fresh clone with no `.env` or secret keys.
+
+## 11. Web tap-to-talk first; phone line (Vobiz) deferred to stretch / Round 3
+
+- **Decision:** Ship web tap-to-talk kiosk, nurse queue, doctor card, and patient `/a/[code]` voice note first; keep telephony as a stretch/Round 3 channel calling the same `TurnService`.
+- **Alternative rejected:** Building Vobiz telephony webhooks on the critical path before the web flow works.
+- **Why:** Telephony KYC and webhook plumbing risk delaying the end-to-end working prototype.
+
+## 12. Advice fidelity guardrail (HTTP 422) and high-entropy 12-char advice codes
+
+- **Decision:** Verify deterministically that all drug names and numbers from the doctor's English advice survive unchanged in the Tamil draft and that none are invented (blocking Send with HTTP 422 on mismatch), and generate 12-character `secrets.token_urlsafe(9)` (72-bit) public advice codes whose `GET /api/advice/{code}` endpoint returns only `advice_ta` and `audio_id` with zero patient PII.
+- **Alternative rejected:** Short 6-char codes or trusting LLM translation without deterministic verification.
+- **Why:** Prevents dose hallucination in discharge instructions and prevents guessing patient advice URLs.
+
+## 13. Concurrent turn lock (409) and IST midnight token numbering
+
+- **Decision:** Guard each session with a non-blocking per-session `asyncio.Lock` (returning HTTP 409 on concurrent overlap) and compute daily token numbers using `Asia/Kolkata` (IST) midnight boundaries.
+- **Alternative rejected:** Unsynchronized concurrent turn writes and UTC calendar day tokens.
+- **Why:** Prevents lost state updates on double-taps and aligns clinic token resets with Tamil Nadu local time.
