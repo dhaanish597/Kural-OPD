@@ -75,7 +75,10 @@ async def extract(
             ) from second_err
 
 
-def _fallback_readback(state: IntakeState) -> str:
+NOTED_PREFIX: dict[str, str] = {"ta": "நான் குறிச்சுக்கிட்டது", "en": "I noted"}
+
+
+def template_readback(state: IntakeState) -> str:
     f = state.filled
     suffix = say("READBACK_SUFFIX", state.reply_lang)
     complaint = f.get("chief_complaint_ta") or f.get("chief_complaint_en") or ""
@@ -83,10 +86,10 @@ def _fallback_readback(state: IntakeState) -> str:
     if state.reply_lang == "en":
         parts = [p for p in [f.get("name"), complaint, f"for {days:g} days" if days else ""] if p]
         body = ", ".join(str(p) for p in parts) if parts else "Your details are noted"
-        return f"I noted: {body}. {suffix}"
+        return f"{NOTED_PREFIX['en']}: {body}. {suffix}"
     parts = [p for p in [f.get("name"), complaint, f"{days:g} நாளா" if days else ""] if p]
     body = ", ".join(str(p) for p in parts) if parts else "உங்க விவரங்கள் குறிச்சுக்கிட்டேன்"
-    return f"நான் குறிச்சுக்கிட்டது: {body}. {suffix}"
+    return f"{NOTED_PREFIX['ta']}: {body}. {suffix}"
 
 
 _DIGITS = re.compile(r"\d+")
@@ -120,7 +123,7 @@ async def write_readback_ta(llm: LLMRouter, state: IntakeState) -> str:
             return text if text.endswith(suffix) else f"{text} {suffix}"
     except (ProviderError, ValidationError):
         pass
-    return _fallback_readback(state)
+    return template_readback(state)
 
 
 def _fallback_summary(state: IntakeState) -> tuple[str, list[dict[str, str]]]:

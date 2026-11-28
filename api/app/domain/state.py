@@ -6,7 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.domain.extraction import ExtractionResult, extract, write_readback_ta
+from app.domain.confirm import confirm_text
+from app.domain.extraction import ExtractionResult, extract, template_readback, write_readback_ta
 from app.domain.redflags import RedFlagHit, detect
 from app.domain.slots import IntakeState, apply_updates, next_slot
 from app.domain.templates import TEMPLATES, say
@@ -50,6 +51,17 @@ def _slot_question(slot: str, lang: Literal["ta", "en"], yn: bool = False) -> st
     return say(key, lang)
 
 
+def _reprompt_text(state: IntakeState) -> str:
+    """What to say again in the current phase (replay, miss, or after a medical question)."""
+    if state.phase == "CONSENT":
+        return say("CONSENT", state.reply_lang)
+    if state.phase == "CORRECTION":
+        return say("CORRECTION_ASK", state.reply_lang)
+    if state.phase == "READBACK" or not state.current_slot:
+        return template_readback(state)
+    return _slot_question(state.current_slot, state.reply_lang)
+
+
 def start(now_ts: float | None = None) -> tuple[IntakeState, Action]:
     """Create initial CONSENT state and opening spoken prompt."""
     ts = now_ts if now_ts is not None else time.time()
@@ -67,14 +79,7 @@ def on_timeout(
         return next_state, Action(
             kind="handoff", slot=None, text=say("HANDOFF", next_state.reply_lang)
         )
-    if next_state.phase == "CONSENT":
-        text = say("CONSENT", next_state.reply_lang)
-    elif next_state.phase == "CORRECTION":
-        text = say("CORRECTION_ASK", next_state.reply_lang)
-    elif next_state.current_slot:
-        text = _slot_question(next_state.current_slot, next_state.reply_lang)
-    else:
-        text = say("READBACK_SUFFIX", next_state.reply_lang)
+    text = _reprompt_text(next_state)
     return next_state, Action(kind="ask", slot=next_state.current_slot, text=text)
 
 
@@ -128,6 +133,9 @@ async def _advance_or_readback(
 async def _handle_miss(
     state: IntakeState, llm: LLMRouter, now_ts: float
 ) -> tuple[IntakeState, Action]:
+    if state.phase in {"READBACK", "CORRECTION"}:
+        text = f"{say('DIDNT_HEAR', state.reply_lang)} {_reprompt_text(state)}"
+        return state, Action(kind="didnt_hear", slot=None, text=text)
     slot = state.current_slot or "consent"
     count = state.misses.get(slot, 0) + 1
     state.misses[slot] = count
@@ -156,11 +164,7 @@ async def _handle_miss(
 
 
 def _medical_question_action(state: IntakeState) -> Action:
-    q = (
-        _slot_question(state.current_slot, state.reply_lang)
-        if state.current_slot
-        else say("CONSENT", state.reply_lang)
-    )
+    q = _reprompt_text(state)
     return Action(
         kind="medical_q",
         slot=state.current_slot,
@@ -197,18 +201,17 @@ async def _handle_correction(
     accepted = apply_updates(state, ext.updates)
     if not accepted:
         return await _handle_miss(state, llm, now_ts)
-    slot = accepted[0]
     state.phase = "READBACK"
-    suffix = say("READBACK_SUFFIX", state.reply_lang)
-    val = state.filled.get(slot) or next(iter(ext.updates.values()), "")
-    return state, Action(kind="confirm_one", slot=slot, text=f"{slot}: {val}. {suffix}")
+    return state, Action(kind="confirm_one", slot=accepted[0], text=confirm_text(state, accepted))
 
 
 async def _handle_intake(
     state: IntakeState, ext: ExtractionResult, llm: LLMRouter, now_ts: float
 ) -> tuple[IntakeState, Action]:
     accepted = apply_updates(state, ext.updates)
-    if not accepted and (ext.updates or state.current_slot not in state.answered):
+    slot = state.current_slot
+    slot_still_open = slot is not None and slot not in state.answered and slot not in state.unclear
+    if slot_still_open or (not accepted and ext.updates):
         return await _handle_miss(state, llm, now_ts)
     return await _advance_or_readback(state, llm, now_ts)
 
@@ -236,6 +239,25 @@ async def _handle_extraction(
     return await handler(state, ext, llm, now_ts)
 
 
+def _escalate(state: IntakeState, hits: list[RedFlagHit]) -> tuple[IntakeState, Action, list[RedFlagHit]]:
+    state.phase = "ESCALATED"
+    return state, Action(kind="escalate", text=say("RED_FLAG", state.reply_lang)), hits
+
+
+def _known_pregnant(state: IntakeState) -> bool | None:
+    value = state.filled.get("pregnant")
+    return value if isinstance(value, bool) else None
+
+
+def _late_hits(state: IntakeState, transcript: str, ext: ExtractionResult) -> list[RedFlagHit]:
+    """Scan the gloss, and re-scan the transcript if this same turn said the patient is pregnant."""
+    said = ext.updates.get("pregnant")
+    known = _known_pregnant(state)
+    pregnant = known if known is not None else (said if isinstance(said, bool) else None)
+    rescan = detect(transcript, pregnant=pregnant) if pregnant and known is None else []
+    return rescan + detect(ext.gloss_en, pregnant=pregnant)
+
+
 async def step(
     state: IntakeState,
     transcript: str,
@@ -245,11 +267,9 @@ async def step(
     """Advance the intake state machine by one patient utterance."""
     ts = now_ts if now_ts is not None else time.time()
     next_state = state.model_copy(deep=True)
-    pregnant = next_state.filled.get("pregnant")
-    hits = detect(transcript, pregnant=pregnant if isinstance(pregnant, bool) else None)
+    hits = detect(transcript, pregnant=_known_pregnant(next_state))
     if hits:
-        next_state.phase = "ESCALATED"
-        return next_state, Action(kind="escalate", text=say("RED_FLAG", next_state.reply_lang)), hits
+        return _escalate(next_state, hits)
     if _is_too_short(transcript, next_state.phase):
         next_state, action = await _handle_miss(next_state, llm, ts)
         return next_state, action, []
@@ -258,13 +278,8 @@ async def step(
     except ProviderError:
         next_state, action = await _handle_miss(next_state, llm, ts)
         return next_state, action, []
-    gloss_hits = detect(ext.gloss_en, pregnant=pregnant if isinstance(pregnant, bool) else None)
-    if gloss_hits:
-        next_state.phase = "ESCALATED"
-        return (
-            next_state,
-            Action(kind="escalate", text=say("RED_FLAG", next_state.reply_lang)),
-            gloss_hits,
-        )
+    late_hits = _late_hits(next_state, transcript, ext)
+    if late_hits:
+        return _escalate(next_state, late_hits)
     next_state, action = await _handle_extraction(next_state, ext, llm, ts)
     return next_state, action, []
