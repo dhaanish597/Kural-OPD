@@ -79,3 +79,15 @@ Each entry records a choice made during the build, the alternative rejected, and
 - **Decision:** Guard each session with a non-blocking per-session `asyncio.Lock` (returning HTTP 409 on concurrent overlap) and compute daily token numbers using `Asia/Kolkata` (IST) midnight boundaries.
 - **Alternative rejected:** Unsynchronized concurrent turn writes and UTC calendar day tokens.
 - **Why:** Prevents lost state updates on double-taps and aligns clinic token resets with Tamil Nadu local time.
+
+## 14. Server-render the missing-key banner
+
+- **Decision:** `/` and `/kiosk` are server components that call `GET {API_INTERNAL_URL}/api/health` (2 s timeout) and pass the result to `KeyBanner`, so "Voice keys not set" is in the first HTML response.
+- **Alternative rejected:** Fetching `/api/health` in the browser after hydration (the original version).
+- **Why:** An organiser's automated check that curls `/kiosk` never runs JavaScript, so it could not see the banner and the page looked broken or keyed. `scripts/clean_clone_check.sh` now asserts the banner text from plain HTML.
+
+## 15. SQLite for fast unit tests, Postgres 16 on demand
+
+- **Decision:** Persistence tests use in-memory SQLite by default. Setting `KURAL_TEST_DATABASE_URL` runs the same tests against a real Postgres 16, dropping and recreating the schema per test. JSON columns use SQLAlchemy `JSON` (Postgres `json`), not `jsonb`.
+- **Alternative rejected:** A Postgres test container for every run, and `jsonb` columns.
+- **Why:** The default suite stays under 2 seconds with no Docker. The Postgres run proves the `uuid`, `json` and `timestamptz` columns and IST token queries work on the production database type. We never query inside the JSON, so `jsonb` indexing buys nothing at this scale.
