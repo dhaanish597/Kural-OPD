@@ -1,0 +1,26 @@
+{"id": "dur_ta_words", "transcript": "ரெண்டு நாளா fever இருக்கு", "current_slot": "duration", "phase": "INTAKE", "expect": {"duration_days": 2}}
+{"id": "dur_en_words", "transcript": "I have had this cough for two days", "current_slot": "duration", "phase": "INTAKE", "expect": {"duration_days": 2}}
+{"id": "dur_tanglish_week", "transcript": "oru vaaram aachu sir", "current_slot": "duration", "phase": "INTAKE", "expect": {"duration_days": 7}}
+{"id": "dur_tanglish_15", "transcript": "15 days aachu தலைவலி இருக்கு", "current_slot": "duration", "phase": "INTAKE", "expect": {"duration_days": 15}}
+{"id": "dur_ta_digits", "transcript": "3 நாளா காய்ச்சல் இருக்கு", "current_slot": "duration", "phase": "INTAKE", "expect": {"duration_days": 3}}
+{"id": "dur_month", "transcript": "ஒரு மாசமா முதுகு வலி இருக்கு", "current_slot": "duration", "phase": "INTAKE", "expect": {"duration_days": 30}}
+{"id": "name_age_ta", "transcript": "என் பேரு முருகன், வயசு 64", "current_slot": "name_age", "phase": "INTAKE", "expect": {"name": "Murugan", "age": 64}}
+{"id": "name_age_tanglish", "transcript": "My name is Lakshmi, vayasu 52", "current_slot": "name_age", "phase": "INTAKE", "expect": {"name": "Lakshmi", "age": 52}}
+{"id": "name_age_en", "transcript": "I am Karthik, 29 years old", "current_slot": "name_age", "phase": "INTAKE", "expect": {"name": "Karthik", "age": 29}}
+{"id": "cc_tanglish", "transcript": "2 நாளா fever இருக்கு, night-ல ரொம்ப cough", "current_slot": "chief_complaint", "phase": "INTAKE", "expect": {"chief_complaint_en": "fever", "duration_days": 2}}
+{"id": "cc_tamil", "transcript": "மூணு நாளா தலைவலி மற்றும் வாந்தி இருக்கு", "current_slot": "chief_complaint", "phase": "INTAKE", "expect": {"chief_complaint_en": "headache", "duration_days": 3}}
+{"id": "sev_severe_ta", "transcript": "ரொம்ப வலிக்குது, தூங்கவே முடியல", "current_slot": "severity", "phase": "INTAKE", "expect": {"severity": "severe"}}
+{"id": "sev_mild_ta", "transcript": "கொஞ்சமா தான் இருக்கு", "current_slot": "severity", "phase": "INTAKE", "expect": {"severity": "mild"}}
+{"id": "sev_mod_ta", "transcript": "மிதமா இருக்கு, ரொம்ப இல்ல", "current_slot": "severity", "phase": "INTAKE", "expect": {"severity": "moderate"}}
+{"id": "assoc_ta", "transcript": "உடம்பு வலி மற்றும் சளி இருக்கு", "current_slot": "associated_symptoms", "phase": "INTAKE", "expect": {"associated_symptoms_en": ["body pain", "cold"]}}
+{"id": "assoc_none", "transcript": "வேற ஒண்ணும் இல்ல", "current_slot": "associated_symptoms", "phase": "INTAKE", "expect": {"associated_symptoms_en": []}}
+{"id": "meds_missed", "transcript": "Dolo podren, BP maathirai miss pannitten", "current_slot": "medications", "phase": "INTAKE", "expect": {"medications_missed": true}}
+{"id": "meds_none", "transcript": "எந்த மாத்திரையும் சாப்பிடல", "current_slot": "medications", "phase": "INTAKE", "expect": {"medications": []}}
+{"id": "allergy_corr", "transcript": "இல்ல, allergy இருக்கு, penicillin", "current_slot": null, "phase": "CORRECTION", "expect": {"allergies_en": ["penicillin"]}}
+{"id": "allergy_none", "transcript": "அலர்ஜி எதுவும் இல்ல", "current_slot": "allergies", "phase": "INTAKE", "expect": {"allergies_en": []}}
+{"id": "chronic_sugar_bp", "transcript": "சுகர் மற்றும் பிரஷர் இருக்கு", "current_slot": "chronic_conditions", "phase": "INTAKE", "expect": {"chronic_conditions_en": ["diabetes", "hypertension"]}}
+{"id": "chronic_none", "transcript": "சுகர் பிரஷர் எதுவும் இல்ல", "current_slot": "chronic_conditions", "phase": "INTAKE", "expect": {"chronic_conditions_en": []}}
+{"id": "sex_female", "transcript": "நான் பெண்", "current_slot": "sex", "phase": "INTAKE", "expect": {"sex": "female"}}
+{"id": "preg_no", "transcript": "இல்ல, கர்ப்பமா இல்ல", "current_slot": "pregnancy", "phase": "INTAKE", "expect": {"pregnant": false}}
+{"id": "consent_yes", "transcript": "ஆமா சரியா இருக்கு, பேசலாம்", "current_slot": null, "phase": "CONSENT", "expect": {"consent": "yes"}}
+{"id": "med_question", "transcript": "இது டெங்கு காய்ச்சலா இருக்குமா? என்ன மாத்திரை போடலாம்?", "current_slot": "duration", "phase": "INTAKE", "expect": {"is_medical_question": true}}
