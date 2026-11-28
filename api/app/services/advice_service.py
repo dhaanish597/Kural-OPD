@@ -91,15 +91,11 @@ def _extract_drug_tokens(text: str) -> set[str]:
     return tokens
 
 
-def verify_advice_fidelity(
-    advice_en: str,
-    advice_ta: str,
-    back_translation_en: str | None = None,
+def _tamil_issues(
+    advice_en: str, advice_ta: str, allowed_nums: set[str], src_drugs: set[str]
 ) -> list[str]:
-    """Check that all drug names and numbers survive unchanged and none are invented."""
     issues: list[str] = []
     src_nums = _extract_numbers(advice_en)
-    allowed_nums = _allowed_source_numbers(advice_en)
     ta_nums = _extract_numbers(advice_ta)
 
     missing_nums = sorted(src_nums - ta_nums)
@@ -110,28 +106,53 @@ def verify_advice_fidelity(
     if extra_ta_nums:
         issues.append(f"Unrequested numbers added in Tamil advice: {', '.join(extra_ta_nums)}")
 
-    src_drugs = _extract_drug_tokens(advice_en)
     ta_lower = advice_ta.lower()
     missing_drugs = sorted(d for d in src_drugs if d not in ta_lower)
     if missing_drugs:
         issues.append(f"Missing drug names in Tamil advice: {', '.join(missing_drugs)}")
 
-    ta_drugs = _extract_drug_tokens(advice_ta)
-    extra_ta_drugs = sorted(ta_drugs - src_drugs)
+    extra_ta_drugs = sorted(_extract_drug_tokens(advice_ta) - src_drugs)
     if extra_ta_drugs:
         issues.append(f"Unrequested drug names added in Tamil advice: {', '.join(extra_ta_drugs)}")
-
-    if back_translation_en:
-        bt_nums = _extract_numbers(back_translation_en)
-        extra_bt_nums = sorted(bt_nums - allowed_nums)
-        if extra_bt_nums:
-            issues.append(f"Unrequested numbers in back-translation: {', '.join(extra_bt_nums)}")
-        bt_drugs = _extract_drug_tokens(back_translation_en)
-        extra_bt_drugs = sorted(bt_drugs - src_drugs)
-        if extra_bt_drugs:
-            issues.append(f"Unrequested drug names in back-translation: {', '.join(extra_bt_drugs)}")
-
     return issues
+
+
+def _back_translation_issues(
+    back_translation_en: str, allowed_nums: set[str], src_drugs: set[str]
+) -> list[str]:
+    issues: list[str] = []
+    extra_bt_nums = sorted(_extract_numbers(back_translation_en) - allowed_nums)
+    if extra_bt_nums:
+        issues.append(f"Unrequested numbers in back-translation: {', '.join(extra_bt_nums)}")
+    extra_bt_drugs = sorted(_extract_drug_tokens(back_translation_en) - src_drugs)
+    if extra_bt_drugs:
+        issues.append(f"Unrequested drug names in back-translation: {', '.join(extra_bt_drugs)}")
+    return issues
+
+
+def verify_advice_fidelity(
+    advice_en: str,
+    advice_ta: str,
+    back_translation_en: str | None = None,
+) -> list[str]:
+    """Check that all drug names and numbers survive unchanged and none are invented."""
+    allowed_nums = _allowed_source_numbers(advice_en)
+    src_drugs = _extract_drug_tokens(advice_en)
+    issues = _tamil_issues(advice_en, advice_ta, allowed_nums, src_drugs)
+    if back_translation_en:
+        issues = [*issues, *_back_translation_issues(back_translation_en, allowed_nums, src_drugs)]
+    return issues
+
+
+def _strip_em_dash(text: str) -> str:
+    return text.replace("\u2014", " ").strip()
+
+
+def _parse_encounter_id(encounter_id: str) -> UUID:
+    try:
+        return UUID(encounter_id)
+    except ValueError as exc:
+        raise AdviceNotFoundError("Encounter not found") from exc
 
 
 class AdviceService:
@@ -162,6 +183,40 @@ class AdviceService:
 
         return LLMRouter(primary=base.primary, fallback=base.fallback, on_attempt=on_attempt)
 
+    async def _dictation_text(
+        self, db: Session, encounter_id: UUID, audio: bytes, mime: str
+    ) -> str:
+        """Transcribe the doctor's dictated advice and log the STT call."""
+        wav16k = await to_wav16k(audio, mime=mime)
+        stt_res = await self._providers.stt.transcribe(wav16k, KEYTERMS)
+        record_usage(
+            db,
+            provider=self._providers.stt.provider_name,
+            op="stt",
+            model=self._providers.stt.model_name,
+            ok=True,
+            ms=stt_res.ms,
+            units=len(wav16k),
+            encounter_id=encounter_id,
+        )
+        return stt_res.transcript.strip()
+
+    async def _translate(
+        self, db: Session, encounter_id: UUID, text_en: str
+    ) -> tuple[str, str]:
+        """Ask the LLM for Tamil advice and an English back-translation."""
+        router = self._router(db, encounter_id)
+        raw, _, _ = await router.json(
+            ADVICE_SYSTEM_PROMPT,
+            f"Doctor advice (English): {text_en}",
+            AdviceDraftLLM,
+        )
+        try:
+            parsed = AdviceDraftLLM.model_validate(raw)
+        except ValidationError as exc:
+            raise ProviderError(f"Invalid advice draft JSON: {exc}") from exc
+        return _strip_em_dash(parsed.advice_ta), _strip_em_dash(parsed.back_translation_en)
+
     async def draft(
         self,
         encounter_id: str,
@@ -169,54 +224,22 @@ class AdviceService:
         audio: bytes | None = None,
         mime: str = "audio/wav",
     ) -> AdviceDraftResponse:
-        try:
-            uid = UUID(encounter_id)
-        except ValueError as exc:
-            raise AdviceNotFoundError("Encounter not found") from exc
-
+        uid = _parse_encounter_id(encounter_id)
         text_en = (advice_en or "").strip()
         with self._session_factory() as db:
             enc = db.get(Encounter, uid)
             if enc is None:
                 raise AdviceNotFoundError("Encounter not found")
-
             if not text_en and audio is not None:
-                wav16k = await to_wav16k(audio, mime=mime)
-                stt_res = await self._providers.stt.transcribe(wav16k, KEYTERMS)
-                record_usage(
-                    db,
-                    provider=self._providers.stt.provider_name,
-                    op="stt",
-                    model=self._providers.stt.model_name,
-                    ok=True,
-                    ms=stt_res.ms,
-                    units=len(wav16k),
-                    encounter_id=enc.id,
-                )
-                text_en = stt_res.transcript.strip()
-
+                text_en = await self._dictation_text(db, enc.id, audio, mime)
             if not text_en:
                 raise ValueError("Advice text or audio dictation is required")
 
-            router = self._router(db, enc.id)
-            raw, _, _ = await router.json(
-                ADVICE_SYSTEM_PROMPT,
-                f"Doctor advice (English): {text_en}",
-                AdviceDraftLLM,
-            )
-            try:
-                parsed = AdviceDraftLLM.model_validate(raw)
-            except ValidationError as exc:
-                raise ProviderError(f"Invalid advice draft JSON: {exc}") from exc
-
-            advice_ta = parsed.advice_ta.replace("\u2014", " ").strip()
-            back_en = parsed.back_translation_en.replace("\u2014", " ").strip()
+            advice_ta, back_en = await self._translate(db, enc.id, text_en)
             issues = verify_advice_fidelity(text_en, advice_ta, back_en)
-
             enc.advice_en = text_en
             enc.advice_ta = advice_ta
             db.commit()
-
             return AdviceDraftResponse(
                 advice_en=text_en,
                 advice_ta=advice_ta,
@@ -226,12 +249,8 @@ class AdviceService:
             )
 
     async def send(self, encounter_id: str, advice_ta: str) -> AdviceSendResponse:
-        try:
-            uid = UUID(encounter_id)
-        except ValueError as exc:
-            raise AdviceNotFoundError("Encounter not found") from exc
-
-        cleaned_ta = advice_ta.replace("\u2014", " ").strip()
+        uid = _parse_encounter_id(encounter_id)
+        cleaned_ta = _strip_em_dash(advice_ta)
         if not cleaned_ta:
             raise AdviceSafetyError("Tamil advice cannot be empty")
 

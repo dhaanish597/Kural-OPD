@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Literal, Protocol
+from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from pydantic import BaseModel
 
 from app.config import Settings
+
+if TYPE_CHECKING:
+    from app.providers.llm_router import LLMRouter
 
 
 class ProviderError(Exception):
@@ -60,35 +63,42 @@ class Providers:
     llm: Any  # LLMRouter
 
 
-def build_providers(settings: Settings) -> Providers:
-    """Construct live providers when keys are present, or missing-key stubs otherwise."""
-    from app.providers.fakes import MissingLLM, MissingSTT, MissingTTS
+def _build_stt(settings: Settings) -> STT:
+    from app.providers.fakes import MissingSTT
+    from app.providers.sarvam import SarvamSTT
+
+    if not settings.sarvam_api_key:
+        return MissingSTT()
+    return SarvamSTT(
+        api_key=settings.sarvam_api_key,
+        model=settings.sarvam_stt_model,
+        mode=settings.sarvam_stt_mode,
+    )
+
+
+def _build_tts(settings: Settings) -> TTS:
+    from app.providers.fakes import MissingTTS
+    from app.providers.sarvam import SarvamTTS
+
+    if not settings.sarvam_api_key:
+        return MissingTTS()
+    return SarvamTTS(
+        api_key=settings.sarvam_api_key,
+        model=settings.sarvam_tts_model,
+        speakers={
+            "ta": settings.sarvam_tts_speaker_ta,
+            "en": settings.sarvam_tts_speaker_en,
+        },
+    )
+
+
+def _build_llm_router(settings: Settings) -> LLMRouter:
+    """Gemini first with Groq fallback; Groq alone if Gemini has no key; stub if neither."""
+    from app.providers.fakes import MissingLLM
     from app.providers.llm_gemini import GeminiLLM
     from app.providers.llm_groq import GroqLLM
     from app.providers.llm_router import LLMRouter
-    from app.providers.sarvam import SarvamSTT, SarvamTTS
 
-    stt: STT = (
-        SarvamSTT(
-            api_key=settings.sarvam_api_key,
-            model=settings.sarvam_stt_model,
-            mode=settings.sarvam_stt_mode,
-        )
-        if settings.sarvam_api_key
-        else MissingSTT()
-    )
-    tts: TTS = (
-        SarvamTTS(
-            api_key=settings.sarvam_api_key,
-            model=settings.sarvam_tts_model,
-            speakers={
-                "ta": settings.sarvam_tts_speaker_ta,
-                "en": settings.sarvam_tts_speaker_en,
-            },
-        )
-        if settings.sarvam_api_key
-        else MissingTTS()
-    )
     primary: LLM | None = (
         GeminiLLM(api_key=settings.gemini_api_key, model=settings.gemini_model)
         if settings.gemini_api_key
@@ -100,10 +110,16 @@ def build_providers(settings: Settings) -> Providers:
         else None
     )
     if primary is None and fallback is None:
-        llm_router = LLMRouter(primary=MissingLLM(), fallback=None)
-    elif primary is None:
-        llm_router = LLMRouter(primary=fallback, fallback=None)
-    else:
-        llm_router = LLMRouter(primary=primary, fallback=fallback)
+        return LLMRouter(primary=MissingLLM(), fallback=None)
+    if primary is None:
+        return LLMRouter(primary=fallback, fallback=None)
+    return LLMRouter(primary=primary, fallback=fallback)
 
-    return Providers(stt=stt, tts=tts, llm=llm_router)
+
+def build_providers(settings: Settings) -> Providers:
+    """Construct live providers when keys are present, or missing-key stubs otherwise."""
+    return Providers(
+        stt=_build_stt(settings),
+        tts=_build_tts(settings),
+        llm=_build_llm_router(settings),
+    )

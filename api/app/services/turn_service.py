@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import asyncio
-import base64
 from typing import Literal
 from uuid import UUID
 
@@ -12,10 +11,8 @@ from app.config import Settings
 from app.db.models import Encounter, utcnow
 from app.db.repo import EncounterRepo
 from app.domain.domain_terms import KEYTERMS
-from app.domain.extraction import write_summary_en
 from app.domain.slots import IntakeState
-from app.domain.state import Action, on_timeout, start, step
-from app.domain.templates import say
+from app.domain.state import on_timeout, start, step
 from app.providers.base import ProviderError, Providers
 from app.providers.llm_router import LLMRouter
 from app.services.schemas import (
@@ -27,11 +24,27 @@ from app.services.schemas import (
     StateSummary,
 )
 from app.services.tts_cache import speak_cached
+from app.services.turn_steps import (
+    DAILY_LIMIT_TEXT,
+    TERMINAL_PHASES,
+    build_reply,
+    finalize_action,
+    load_open_encounter,
+    parse_session_id,
+    red_flag_entries,
+)
 from app.services.usage import record_usage
 
-TERMINAL_PHASES = {"DONE", "ESCALATED", "HANDOFF"}
-
-__all__ = ["ReplyPayload", "SessionBusyError", "SessionFinishedError", "SessionNotFoundError", "SessionReply", "StateSummary", "TurnService"]
+__all__ = [
+    "TERMINAL_PHASES",
+    "ReplyPayload",
+    "SessionBusyError",
+    "SessionFinishedError",
+    "SessionNotFoundError",
+    "SessionReply",
+    "StateSummary",
+    "TurnService",
+]
 
 
 class TurnService:
@@ -82,71 +95,44 @@ class TurnService:
         audio: bytes | None,
         heard_text: str | None = None,
     ) -> SessionReply:
-        return SessionReply(
-            session_id=str(enc.id),
-            reply=ReplyPayload(
-                text=text,
-                lang=state.reply_lang,
-                audio_b64=base64.b64encode(audio).decode() if audio else None,
-            ),
-            heard_text=heard_text,
-            state=StateSummary(
-                phase=state.phase,
-                current_slot=state.current_slot,
-                follow_ups_asked=state.follow_ups_asked,
-                token_no=enc.token_no,
-                red_flag=enc.status == "RED_FLAG",
-                done=state.phase in TERMINAL_PHASES,
-            ),
-            providers_missing=self._missing_providers(),
+        return build_reply(enc, state, text, audio, self._missing_providers(), heard_text)
+
+    async def _speak_and_log(
+        self,
+        db: Session,
+        repo: EncounterRepo,
+        enc: Encounter,
+        text: str,
+        lang: Literal["ta", "en"],
+        latency_ms: dict[str, int],
+    ) -> bytes | None:
+        """Synthesize a Kural reply, store it as a turn and return the audio."""
+        wav, audio_id, tts_ms = await speak_cached(
+            db,
+            self._providers.tts,
+            text,
+            lang,
+            self._speaker_for(lang),
+            encounter_id=enc.id,
         )
+        repo.add_turn(
+            enc.id,
+            role="kural",
+            text=text,
+            lang=lang,
+            audio_id=audio_id,
+            latency_ms={**latency_ms, "tts": tts_ms},
+        )
+        return wav
 
     async def start_session(self, channel: str = "web") -> SessionReply:
         state, action = start()
         with self._session_factory() as db:
             repo = EncounterRepo(db)
             enc = repo.create_encounter(channel=channel, state=state.model_dump(mode="json"))
-            wav, audio_id, tts_ms = await speak_cached(
-                db,
-                self._providers.tts,
-                action.text,
-                state.reply_lang,
-                self._speaker_for(state.reply_lang),
-                encounter_id=enc.id,
-            )
-            repo.add_turn(
-                enc.id,
-                role="kural",
-                text=action.text,
-                lang=state.reply_lang,
-                audio_id=audio_id,
-                latency_ms={"tts": tts_ms},
-            )
+            wav = await self._speak_and_log(db, repo, enc, action.text, state.reply_lang, {})
             db.commit()
             return self._build_reply(enc, state, action.text, wav)
-
-    async def _finalize_action(
-        self,
-        db: Session,
-        repo: EncounterRepo,
-        enc: Encounter,
-        state: IntakeState,
-        action: Action,
-        llm_router: LLMRouter,
-    ) -> str:
-        if action.kind == "finish":
-            enc.token_no = repo.next_token_for_ist_day()
-            enc.status = "AWAITING_DOCTOR"
-            turns_data = [{"role": t.role, "text": t.text} for t in repo.get_turns(enc.id)]
-            summary, quotes = await write_summary_en(llm_router, state, turns_data)
-            enc.summary_en = summary
-            enc.quotes = quotes
-            return say("TOKEN", state.reply_lang, n=enc.token_no)
-        if action.kind == "escalate":
-            enc.status = "RED_FLAG"
-        elif action.kind == "handoff":
-            enc.status = "INCOMPLETE"
-        return action.text
 
     async def handle_turn(self, session_id: str, audio: bytes, mime: str) -> SessionReply:
         lock = self._locks.setdefault(session_id, asyncio.Lock())
@@ -156,81 +142,68 @@ class TurnService:
             return await self._process_turn(session_id, audio, mime)
 
     async def _process_turn(self, session_id: str, audio: bytes, mime: str) -> SessionReply:
-        try:
-            uid = UUID(session_id)
-        except ValueError as exc:
-            raise SessionNotFoundError("Invalid session id") from exc
-
+        uid = parse_session_id(session_id)
         wav16k = await to_wav16k(audio, mime=mime)
 
         with self._session_factory() as db:
             repo = EncounterRepo(db)
-            enc = repo.get_encounter(uid)
-            if enc is None:
-                raise SessionNotFoundError("Session not found")
-            state = IntakeState.model_validate(enc.state)
-            if state.phase in TERMINAL_PHASES:
-                raise SessionFinishedError("Session is already finished")
+            enc, state = load_open_encounter(repo, uid)
             if repo.count_patient_turns_for_ist_day() >= self._settings.daily_turn_limit:
-                return self._build_reply(
-                    enc,
-                    state,
-                    "இன்றைய டெமோ வரம்பு முடிந்துவிட்டது, நாளை முயற்சிக்கவும். Demo limit reached, please try tomorrow.",
-                    None,
-                )
+                return self._build_reply(enc, state, DAILY_LIMIT_TEXT, None)
 
-            patient_audio_id = repo.save_audio(mime=mime, data=audio)
-            transcript, stt_ms = await self._transcribe(db, enc.id, wav16k)
-            repo.add_turn(
-                enc.id,
-                role="patient",
-                text=transcript,
-                lang=state.reply_lang,
-                audio_id=patient_audio_id,
-                latency_ms={"stt": stt_ms},
+            transcript, stt_ms = await self._record_patient_turn(
+                db, repo, enc, state, audio, mime, wav16k
             )
-
-            llm_router = self._router_with_usage(db, enc.id)
-            next_state, action, hits = await step(state, transcript, llm_router)
-            if state.phase == "CONSENT" and next_state.phase == "INTAKE" and enc.consent_at is None:
-                enc.consent_at = utcnow()
-            if hits:
-                now_iso = utcnow().isoformat()
-                enc.red_flags = [
-                    *enc.red_flags,
-                    *(
-                        {
-                            "category": h.category,
-                            "term": h.term,
-                            "utterance": transcript,
-                            "at": now_iso,
-                        }
-                        for h in hits
-                    ),
-                ]
-
-            reply_text = await self._finalize_action(db, repo, enc, next_state, action, llm_router)
-            enc.state = next_state.model_dump(mode="json")
-            enc.reply_lang = next_state.reply_lang
-
-            wav, reply_audio_id, tts_ms = await speak_cached(
-                db,
-                self._providers.tts,
-                reply_text,
-                next_state.reply_lang,
-                self._speaker_for(next_state.reply_lang),
-                encounter_id=enc.id,
-            )
-            repo.add_turn(
-                enc.id,
-                role="kural",
-                text=reply_text,
-                lang=next_state.reply_lang,
-                audio_id=reply_audio_id,
-                latency_ms={"stt": stt_ms, "tts": tts_ms},
+            next_state, reply_text = await self._advance(db, repo, enc, state, transcript)
+            wav = await self._speak_and_log(
+                db, repo, enc, reply_text, next_state.reply_lang, {"stt": stt_ms}
             )
             db.commit()
             return self._build_reply(enc, next_state, reply_text, wav, heard_text=transcript)
+
+    async def _record_patient_turn(
+        self,
+        db: Session,
+        repo: EncounterRepo,
+        enc: Encounter,
+        state: IntakeState,
+        audio: bytes,
+        mime: str,
+        wav16k: bytes,
+    ) -> tuple[str, int]:
+        """Store the patient audio, transcribe it and log the patient turn."""
+        patient_audio_id = repo.save_audio(mime=mime, data=audio)
+        transcript, stt_ms = await self._transcribe(db, enc.id, wav16k)
+        repo.add_turn(
+            enc.id,
+            role="patient",
+            text=transcript,
+            lang=state.reply_lang,
+            audio_id=patient_audio_id,
+            latency_ms={"stt": stt_ms},
+        )
+        return transcript, stt_ms
+
+    async def _advance(
+        self,
+        db: Session,
+        repo: EncounterRepo,
+        enc: Encounter,
+        state: IntakeState,
+        transcript: str,
+    ) -> tuple[IntakeState, str]:
+        """Run the state machine on one utterance and update the encounter."""
+        llm_router = self._router_with_usage(db, enc.id)
+        next_state, action, hits = await step(state, transcript, llm_router)
+        if state.phase == "CONSENT" and next_state.phase == "INTAKE" and enc.consent_at is None:
+            enc.consent_at = utcnow()
+        if hits:
+            enc.red_flags = [*enc.red_flags, *red_flag_entries(hits, transcript)]
+
+        reply_text = await finalize_action(repo, enc, next_state, action, llm_router)
+        enc.state = next_state.model_dump(mode="json")
+        enc.reply_lang = next_state.reply_lang
+        return next_state, reply_text
 
     async def _transcribe(self, db: Session, encounter_id: UUID, wav16k: bytes) -> tuple[str, int]:
         try:
@@ -262,40 +235,16 @@ class TurnService:
     async def handle_timeout(
         self, session_id: str, stage: Literal["replay", "final"]
     ) -> SessionReply:
-        try:
-            uid = UUID(session_id)
-        except ValueError as exc:
-            raise SessionNotFoundError("Invalid session id") from exc
-
+        uid = parse_session_id(session_id)
         with self._session_factory() as db:
             repo = EncounterRepo(db)
-            enc = repo.get_encounter(uid)
-            if enc is None:
-                raise SessionNotFoundError("Session not found")
-            state = IntakeState.model_validate(enc.state)
-            if state.phase in TERMINAL_PHASES:
-                raise SessionFinishedError("Session is already finished")
-
+            enc, state = load_open_encounter(repo, uid)
             next_state, action = on_timeout(state, stage)
             if action.kind == "handoff":
                 enc.status = "INCOMPLETE"
             enc.state = next_state.model_dump(mode="json")
-
-            wav, audio_id, tts_ms = await speak_cached(
-                db,
-                self._providers.tts,
-                action.text,
-                next_state.reply_lang,
-                self._speaker_for(next_state.reply_lang),
-                encounter_id=enc.id,
-            )
-            repo.add_turn(
-                enc.id,
-                role="kural",
-                text=action.text,
-                lang=next_state.reply_lang,
-                audio_id=audio_id,
-                latency_ms={"tts": tts_ms},
+            wav = await self._speak_and_log(
+                db, repo, enc, action.text, next_state.reply_lang, {}
             )
             db.commit()
             return self._build_reply(enc, next_state, action.text, wav)

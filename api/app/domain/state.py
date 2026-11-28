@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Awaitable, Callable
 from typing import Literal
 
 from pydantic import BaseModel
@@ -154,6 +155,75 @@ async def _handle_miss(
     return await _advance_or_readback(state, llm, now_ts)
 
 
+def _medical_question_action(state: IntakeState) -> Action:
+    q = (
+        _slot_question(state.current_slot, state.reply_lang)
+        if state.current_slot
+        else say("CONSENT", state.reply_lang)
+    )
+    return Action(
+        kind="medical_q",
+        slot=state.current_slot,
+        text=f"{say('MEDICAL_QUESTION', state.reply_lang)} {q}",
+    )
+
+
+async def _handle_consent(
+    state: IntakeState, ext: ExtractionResult, llm: LLMRouter, now_ts: float
+) -> tuple[IntakeState, Action]:
+    if ext.consent == "no":
+        state.phase = "HANDOFF"
+        return state, Action(kind="handoff", text=say("HANDOFF", state.reply_lang))
+    if ext.consent == "yes":
+        return await _advance_or_readback(state, llm, now_ts)
+    return await _handle_miss(state, llm, now_ts)
+
+
+async def _handle_readback(
+    state: IntakeState, ext: ExtractionResult, llm: LLMRouter, now_ts: float
+) -> tuple[IntakeState, Action]:
+    if ext.confirm == "yes":
+        state.phase = "DONE"
+        return state, Action(kind="finish", text="")
+    if ext.confirm == "no":
+        state.phase = "CORRECTION"
+        return state, Action(kind="ask", text=say("CORRECTION_ASK", state.reply_lang))
+    return await _handle_miss(state, llm, now_ts)
+
+
+async def _handle_correction(
+    state: IntakeState, ext: ExtractionResult, llm: LLMRouter, now_ts: float
+) -> tuple[IntakeState, Action]:
+    accepted = apply_updates(state, ext.updates)
+    if not accepted:
+        return await _handle_miss(state, llm, now_ts)
+    slot = accepted[0]
+    state.phase = "READBACK"
+    suffix = say("READBACK_SUFFIX", state.reply_lang)
+    val = state.filled.get(slot) or next(iter(ext.updates.values()), "")
+    return state, Action(kind="confirm_one", slot=slot, text=f"{slot}: {val}. {suffix}")
+
+
+async def _handle_intake(
+    state: IntakeState, ext: ExtractionResult, llm: LLMRouter, now_ts: float
+) -> tuple[IntakeState, Action]:
+    accepted = apply_updates(state, ext.updates)
+    if not accepted and (ext.updates or state.current_slot not in state.answered):
+        return await _handle_miss(state, llm, now_ts)
+    return await _advance_or_readback(state, llm, now_ts)
+
+
+PhaseHandler = Callable[
+    [IntakeState, ExtractionResult, LLMRouter, float], Awaitable[tuple[IntakeState, Action]]
+]
+
+_PHASE_HANDLERS: dict[str, PhaseHandler] = {
+    "CONSENT": _handle_consent,
+    "READBACK": _handle_readback,
+    "CORRECTION": _handle_correction,
+}
+
+
 async def _handle_extraction(
     state: IntakeState, ext: ExtractionResult, llm: LLMRouter, now_ts: float
 ) -> tuple[IntakeState, Action]:
@@ -161,45 +231,9 @@ async def _handle_extraction(
         state.phase = "HANDOFF"
         return state, Action(kind="handoff", text=say("OTHER_LANGUAGE", state.reply_lang))
     if ext.is_medical_question:
-        q = (
-            _slot_question(state.current_slot, state.reply_lang)
-            if state.current_slot
-            else say("CONSENT", state.reply_lang)
-        )
-        return state, Action(
-            kind="medical_q",
-            slot=state.current_slot,
-            text=f"{say('MEDICAL_QUESTION', state.reply_lang)} {q}",
-        )
-    if state.phase == "CONSENT":
-        if ext.consent == "no":
-            state.phase = "HANDOFF"
-            return state, Action(kind="handoff", text=say("HANDOFF", state.reply_lang))
-        if ext.consent == "yes":
-            return await _advance_or_readback(state, llm, now_ts)
-        return await _handle_miss(state, llm, now_ts)
-    if state.phase == "READBACK":
-        if ext.confirm == "yes":
-            state.phase = "DONE"
-            return state, Action(kind="finish", text="")
-        if ext.confirm == "no":
-            state.phase = "CORRECTION"
-            return state, Action(kind="ask", text=say("CORRECTION_ASK", state.reply_lang))
-        return await _handle_miss(state, llm, now_ts)
-    if state.phase == "CORRECTION":
-        accepted = apply_updates(state, ext.updates)
-        if accepted:
-            slot = accepted[0]
-            state.phase = "READBACK"
-            suffix = say("READBACK_SUFFIX", state.reply_lang)
-            val = state.filled.get(slot) or next(iter(ext.updates.values()), "")
-            return state, Action(kind="confirm_one", slot=slot, text=f"{slot}: {val}. {suffix}")
-        return await _handle_miss(state, llm, now_ts)
-
-    accepted = apply_updates(state, ext.updates)
-    if not accepted and (ext.updates or state.current_slot not in state.answered):
-        return await _handle_miss(state, llm, now_ts)
-    return await _advance_or_readback(state, llm, now_ts)
+        return state, _medical_question_action(state)
+    handler = _PHASE_HANDLERS.get(state.phase, _handle_intake)
+    return await handler(state, ext, llm, now_ts)
 
 
 async def step(

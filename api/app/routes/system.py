@@ -61,6 +61,58 @@ def check_db(database_url: str) -> bool:
         engine.dispose()
 
 
+def _health(settings: Settings, check_db_fn: Callable[[str], bool]) -> HealthResponse:
+    status = settings.providers_status()
+    return HealthResponse(
+        status="ok",
+        db=check_db_fn(settings.database_url),
+        providers=ProvidersStatus(
+            stt=bool(status["stt"]),
+            tts=bool(status["tts"]),
+            llm=status["llm"] if isinstance(status["llm"], str) else None,
+        ),
+    )
+
+
+def _load_audio(session_factory: sessionmaker[Session] | None, audio_id: str) -> Response:
+    if session_factory is None:
+        raise HTTPException(status_code=404, detail="Audio not found")
+    try:
+        uid = UUID(audio_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="Audio not found") from exc
+    with session_factory() as db:
+        blob = db.get(AudioBlob, uid)
+        if blob is None:
+            raise HTTPException(status_code=404, detail="Audio not found")
+        return Response(content=blob.bytes, media_type=blob.mime)
+
+
+def _metric_row(provider: str, op: str, items: list[UsageEvent]) -> MetricRow:
+    ok_items = [e for e in items if e.ok]
+    latencies = sorted(e.ms for e in ok_items)
+    return MetricRow(
+        provider=provider,
+        op=op,
+        count=len(items),
+        ok_rate=round(len(ok_items) / len(items), 3),
+        p50_ms=_percentile(latencies, 0.50),
+        p95_ms=_percentile(latencies, 0.95),
+        units=sum(e.units for e in items),
+    )
+
+
+def _metrics(session_factory: sessionmaker[Session] | None) -> list[MetricRow]:
+    if session_factory is None:
+        return []
+    with session_factory() as db:
+        events = db.scalars(select(UsageEvent)).all()
+    grouped: dict[tuple[str, str], list[UsageEvent]] = defaultdict(list)
+    for ev in events:
+        grouped[(ev.provider, ev.op)].append(ev)
+    return [_metric_row(provider, op, items) for (provider, op), items in sorted(grouped.items())]
+
+
 def create_system_router(
     settings: Settings,
     check_db_fn: Callable[[str], bool] = check_db,
@@ -70,55 +122,14 @@ def create_system_router(
 
     @router.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:
-        status = settings.providers_status()
-        return HealthResponse(
-            status="ok",
-            db=check_db_fn(settings.database_url),
-            providers=ProvidersStatus(
-                stt=bool(status["stt"]),
-                tts=bool(status["tts"]),
-                llm=status["llm"] if isinstance(status["llm"], str) else None,
-            ),
-        )
+        return _health(settings, check_db_fn)
 
     @router.get("/audio/{audio_id}")
     def get_audio(audio_id: str) -> Response:
-        if session_factory is None:
-            raise HTTPException(status_code=404, detail="Audio not found")
-        try:
-            uid = UUID(audio_id)
-        except ValueError as exc:
-            raise HTTPException(status_code=404, detail="Audio not found") from exc
-        with session_factory() as db:
-            blob = db.get(AudioBlob, uid)
-            if blob is None:
-                raise HTTPException(status_code=404, detail="Audio not found")
-            return Response(content=blob.bytes, media_type=blob.mime)
+        return _load_audio(session_factory, audio_id)
 
     @router.get("/metrics", response_model=list[MetricRow])
     def get_metrics() -> list[MetricRow]:
-        if session_factory is None:
-            return []
-        with session_factory() as db:
-            events = db.scalars(select(UsageEvent)).all()
-        grouped: dict[tuple[str, str], list[UsageEvent]] = defaultdict(list)
-        for ev in events:
-            grouped[(ev.provider, ev.op)].append(ev)
-        rows: list[MetricRow] = []
-        for (provider, op), items in sorted(grouped.items()):
-            ok_items = [e for e in items if e.ok]
-            latencies = sorted(e.ms for e in ok_items)
-            rows.append(
-                MetricRow(
-                    provider=provider,
-                    op=op,
-                    count=len(items),
-                    ok_rate=round(len(ok_items) / len(items), 3),
-                    p50_ms=_percentile(latencies, 0.50),
-                    p95_ms=_percentile(latencies, 0.95),
-                    units=sum(e.units for e in items),
-                )
-            )
-        return rows
+        return _metrics(session_factory)
 
     return router
