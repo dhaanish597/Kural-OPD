@@ -92,3 +92,22 @@ class EncounterRepo:
             )
         )
         return int(max_token or 0) + 1
+
+    def count_patient_turns_for_ist_day(self, now_utc: datetime | None = None) -> int:
+        """Count patient turns recorded during the current IST calendar day."""
+        ref = now_utc or utcnow()
+        if ref.tzinfo is None:
+            ref = ref.replace(tzinfo=timezone.utc)
+        now_ist = ref.astimezone(IST)
+        start_ist = now_ist.replace(hour=0, minute=0, second=0, microsecond=0)
+        end_ist = start_ist + timedelta(days=1)
+        count = self._db.scalar(
+            select(func.count())
+            .select_from(Turn)
+            .where(
+                Turn.role == "patient",
+                Turn.created_at >= start_ist.astimezone(timezone.utc),
+                Turn.created_at < end_ist.astimezone(timezone.utc),
+            )
+        )
+        return int(count or 0)
