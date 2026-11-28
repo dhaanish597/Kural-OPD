@@ -1,0 +1,58 @@
+from __future__ import annotations
+
+from typing import Literal
+
+from fastapi import APIRouter, File, HTTPException, UploadFile
+from pydantic import BaseModel
+
+from app.audio.convert import AudioError
+from app.services.turn_service import (
+    SessionBusyError,
+    SessionFinishedError,
+    SessionNotFoundError,
+    SessionReply,
+    TurnService,
+)
+
+
+class CreateSessionRequest(BaseModel):
+    channel: Literal["web", "phone"] = "web"
+
+
+class TimeoutRequest(BaseModel):
+    stage: Literal["replay", "final"]
+
+
+def create_sessions_router(turn_service: TurnService) -> APIRouter:
+    router = APIRouter(prefix="/api/sessions", tags=["sessions"])
+
+    @router.post("", response_model=SessionReply)
+    async def start_session(body: CreateSessionRequest) -> SessionReply:
+        return await turn_service.start_session(channel=body.channel)
+
+    @router.post("/{session_id}/turns", response_model=SessionReply)
+    async def submit_turn(
+        session_id: str,
+        audio: UploadFile = File(...),
+    ) -> SessionReply:
+        data = await audio.read()
+        mime = audio.content_type or "application/octet-stream"
+        try:
+            return await turn_service.handle_turn(session_id, data, mime)
+        except AudioError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except SessionNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (SessionFinishedError, SessionBusyError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    @router.post("/{session_id}/timeout", response_model=SessionReply)
+    async def submit_timeout(session_id: str, body: TimeoutRequest) -> SessionReply:
+        try:
+            return await turn_service.handle_timeout(session_id, body.stage)
+        except SessionNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except SessionFinishedError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    return router
