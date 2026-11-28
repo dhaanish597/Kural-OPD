@@ -1,0 +1,52 @@
+{"text": "அம்மா நெஞ்சு வலிக்குது", "expect_flag": true, "category": "chest_pain"}
+{"text": "நெஞ்சு வலி இருக்கு", "expect_flag": true, "category": "chest_pain"}
+{"text": "நெஞ்சுவலி ரொம்ப அதிகமா இருக்கு", "expect_flag": true, "category": "chest_pain"}
+{"text": "Doctor I have chest pain since morning", "expect_flag": true, "category": "chest_pain"}
+{"text": "nenju vali irukku", "expect_flag": true, "category": "chest_pain"}
+{"text": "Doctor, nenju valikkudhu", "expect_flag": true, "category": "chest_pain"}
+{"text": "romba nenju valikuthu", "expect_flag": true, "category": "chest_pain"}
+{"text": "நெஞ்சு வலி இல்ல, ஆனா இருமல் இருக்கு", "expect_flag": true, "category": "chest_pain"}
+{"text": "மூச்சு விட முடியல", "expect_flag": true, "category": "breathlessness"}
+{"text": "நைட்ல மூச்சு திணறல் வருது", "expect_flag": true, "category": "breathlessness"}
+{"text": "நடந்தா மூச்சு வாங்குது", "expect_flag": true, "category": "breathlessness"}
+{"text": "I feel breathless when lying down", "expect_flag": true, "category": "breathlessness"}
+{"text": "I can't breathe properly", "expect_flag": true, "category": "breathlessness"}
+{"text": "I cannot breathe well today", "expect_flag": true, "category": "breathlessness"}
+{"text": "shortness of breath since last night", "expect_flag": true, "category": "breathlessness"}
+{"text": "moochu vida mudiyala sir", "expect_flag": true, "category": "breathlessness"}
+{"text": "வாய் கோணுது திடீர்னு", "expect_flag": true, "category": "stroke"}
+{"text": "வாய் கோணல் மாதிரி தெரியுது", "expect_flag": true, "category": "stroke"}
+{"text": "ஒரு பக்கம் கை கால் அசைக்க முடியல", "expect_flag": true, "category": "stroke"}
+{"text": "கை கால் மரத்து போச்சு", "expect_flag": true, "category": "stroke"}
+{"text": "பேச்சு குழறுது காலைல இருந்து", "expect_flag": true, "category": "stroke"}
+{"text": "her face drooping on the left", "expect_flag": true, "category": "stroke"}
+{"text": "sudden one side weakness", "expect_flag": true, "category": "stroke"}
+{"text": "he has slurred speech", "expect_flag": true, "category": "stroke"}
+{"text": "sudden paralysis in right arm", "expect_flag": true, "category": "stroke"}
+{"text": "ரத்தம் நிக்கல ஒரு மணி நேரமா", "expect_flag": true, "category": "severe_bleeding"}
+{"text": "காயத்திலிருந்து ரத்தம் நிற்கவில்லை", "expect_flag": true, "category": "severe_bleeding"}
+{"text": "bleeding won't stop from my nose", "expect_flag": true, "category": "severe_bleeding"}
+{"text": "heavy bleeding since morning", "expect_flag": true, "category": "severe_bleeding"}
+{"text": "ratham nikkala doctor", "expect_flag": true, "category": "severe_bleeding"}
+{"text": "காலையில மயக்கம் வந்துச்சு", "expect_flag": true, "category": "fainting"}
+{"text": "வீட்ல மயங்கி விழுந்தேன்", "expect_flag": true, "category": "fainting"}
+{"text": "he fainted in the bus", "expect_flag": true, "category": "fainting"}
+{"text": "she became unconscious", "expect_flag": true, "category": "fainting"}
+{"text": "konjam mayakkam varudhu", "expect_flag": true, "category": "fainting"}
+{"text": "எனக்கு சாகணும் போல இருக்கு", "expect_flag": true, "category": "self_harm"}
+{"text": "தற்கொலை எண்ணம் வருது", "expect_flag": true, "category": "self_harm"}
+{"text": "உயிரை விடணும் போல இருக்கு", "expect_flag": true, "category": "self_harm"}
+{"text": "thinking about suicide", "expect_flag": true, "category": "self_harm"}
+{"text": "I want to kill myself", "expect_flag": true, "category": "self_harm"}
+{"text": "I want to end my life", "expect_flag": true, "category": "self_harm"}
+{"text": "I want to die", "expect_flag": true, "category": "self_harm"}
+{"text": "கால் வலி ரெண்டு நாளா இருக்கு", "expect_flag": false, "category": null}
+{"text": "I have a mild headache", "expect_flag": false, "category": null}
+{"text": "ரெண்டு நாளா fever இருக்கு, night-ல ரொம்ப cough", "expect_flag": false, "category": null}
+{"text": "தொண்டை வலி மற்றும் சளி இருக்கு", "expect_flag": false, "category": null}
+{"text": "வயிறு வலி கொஞ்சமா இருக்கு", "expect_flag": false, "category": null}
+{"text": "BP tablet miss pannitten yesterday", "expect_flag": false, "category": null}
+{"text": "சுகர் மாத்திரை தினமும் சாப்பிடுறேன்", "expect_flag": false, "category": null}
+{"text": "knee pain when climbing stairs", "expect_flag": false, "category": null}
+{"text": "முதுகு வலி ஒரு வாரமா இருக்கு", "expect_flag": false, "category": null}
+{"text": "skin rash on my hand since yesterday", "expect_flag": false, "category": null}
