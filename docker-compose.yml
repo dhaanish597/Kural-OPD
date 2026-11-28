@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kural
+      POSTGRES_PASSWORD: kural
+      POSTGRES_DB: kural
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kural -d kural"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./api
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-saaras:v4}
+      SARVAM_STT_MODE: ${SARVAM_STT_MODE:-codemix}
+      SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-bulbul:v3}
+      SARVAM_TTS_SPEAKER_TA: ${SARVAM_TTS_SPEAKER_TA:-priya}
+      SARVAM_TTS_SPEAKER_EN: ${SARVAM_TTS_SPEAKER_EN:-priya}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://kural:kural@db:5432/kural}
+      STAFF_PIN: ${STAFF_PIN:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
+      API_INTERNAL_URL: ${API_INTERNAL_URL:-http://api:8000}
+      DAILY_TURN_LIMIT: ${DAILY_TURN_LIMIT:-400}
+      SEED_DEMO: ${SEED_DEMO:-0}
+
+  web:
+    build: ./web
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+    environment:
+      API_INTERNAL_URL: ${API_INTERNAL_URL:-http://api:8000}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3000}
