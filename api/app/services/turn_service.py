@@ -31,15 +31,7 @@ from app.services.usage import record_usage
 
 TERMINAL_PHASES = {"DONE", "ESCALATED", "HANDOFF"}
 
-__all__ = [
-    "ReplyPayload",
-    "SessionBusyError",
-    "SessionFinishedError",
-    "SessionNotFoundError",
-    "SessionReply",
-    "StateSummary",
-    "TurnService",
-]
+__all__ = ["ReplyPayload", "SessionBusyError", "SessionFinishedError", "SessionNotFoundError", "SessionReply", "StateSummary", "TurnService"]
 
 
 class TurnService:
@@ -56,14 +48,7 @@ class TurnService:
 
     def _missing_providers(self) -> list[str]:
         st = self._settings.providers_status()
-        missing: list[str] = []
-        if not st["stt"]:
-            missing.append("stt")
-        if not st["tts"]:
-            missing.append("tts")
-        if not st["llm"]:
-            missing.append("llm")
-        return missing
+        return [k for k in ("stt", "tts", "llm") if not st[k]]
 
     def _speaker_for(self, lang: Literal["ta", "en"]) -> str:
         return (
