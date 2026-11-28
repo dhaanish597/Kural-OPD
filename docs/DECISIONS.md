@@ -97,3 +97,9 @@ Each entry records a choice made during the build, the alternative rejected, and
 - **Decision:** Use an editorial listening-line motif that turns a waveform into structured paths, with the plan's palette and code-native SVG/CSS.
 - **Alternative rejected:** Decorative 3D objects and a new animation library.
 - **Why:** The line communicates the actual voice-to-handoff journey while keeping the interface lightweight and legible on low-cost devices. The workflow example is explicitly illustrative.
+
+## Design sandbox: responsive ASCII voice landscape
+
+- **Decision:** Render a procedural character landscape with Canvas 2D and keep narrative and controls as normal HTML.
+- **Alternative rejected:** Add a WebGL animation library or use a static generated image.
+- **Why:** Character-level pointer and scroll responses support the visual brief while allowing a lighter mobile grid, reduced-motion fallback, offscreen pause and accessible text without new dependencies.

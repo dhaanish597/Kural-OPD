@@ -93,3 +93,7 @@ Not written yet: **hosting** (Cloud Run vs Render). `docs/PROVIDERS.md` says all
 ## Isolated design branch, 29 Nov 2026
 
 Design work is in `/Users/dhaanish/Documents/kural-opd-design-sandbox` on `kural-landing-design`, based on V0 commit `6aca15e`. No push or deployment. See `docs/design/IMPLEMENTATION_STATUS.md`, `TEST_REPORT.md`, and `VISUAL_REVIEW.md` for results and explicit remaining gates. Original checkout remains on `main` at `d1c0c6f` with its prior untracked build outputs. Exact next step: run a key-free isolated Compose stack when Docker is available, review synthetic populated clinical states at the required viewports, and complete further design and accessibility/performance passes before treating the redesign as complete.
+
+## ASCII landing iteration, 29 Nov 2026
+
+The isolated `kural-landing-design` sandbox has a new warm landing and procedural interactive ASCII scene. See `docs/design/ASCII_LANDING_REVIEW.md` for research, three visual passes, test results and remaining limitations. Preview `http://127.0.0.1:3107/` was started with the API deliberately unreachable; it is not a live voice test. Production build passed; browser suite 7 passed, 4 real-stack tests skipped; Vitest 69 passed. Original checkout, backend and clinical interfaces were not modified. Do not push, merge or deploy. Next: user review of the landing and, if desired, low-end Android and live-stack checks with authorization.
