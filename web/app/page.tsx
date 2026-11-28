@@ -14,7 +14,7 @@ export default function HomePage() {
         <p className="max-w-2xl text-lg text-ink/85">
           Voice-first Tamil and Tanglish outpatient intake. Patients speak in their own words,
           red flags alert the nurse immediately, and doctors get a structured English card with
-          original audio.
+          original audio and a Tamil advice voice note.
         </p>
       </header>
 
@@ -34,25 +34,31 @@ export default function HomePage() {
           </p>
         </Link>
 
-        <div className="rounded-2xl border-2 border-ink/40 bg-white p-6 text-ink">
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink/70">
-            Phase 4
+        <Link
+          href="/nurse"
+          className="group rounded-2xl border-2 border-ink bg-white p-6 text-ink transition hover:translate-y-[-2px] hover:bg-lavender/35 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt"
+        >
+          <p className="text-xs font-semibold uppercase tracking-wider text-cobalt">
+            Staff
           </p>
           <h2 className="mt-2 text-2xl font-bold">Nurse Queue</h2>
           <p className="mt-2 text-sm text-ink/80">
-            Live OPD queue with instant red-flag alerts and dismiss control.
+            Live OPD queue with pinned red-flag alerts, beep control, and dismiss.
           </p>
-        </div>
+        </Link>
 
-        <div className="rounded-2xl border-2 border-ink/40 bg-white p-6 text-ink">
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink/70">
-            Phase 4
+        <Link
+          href="/nurse"
+          className="group rounded-2xl border-2 border-ink bg-white p-6 text-ink transition hover:translate-y-[-2px] hover:bg-lavender/35 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cobalt"
+        >
+          <p className="text-xs font-semibold uppercase tracking-wider text-cobalt">
+            Clinician
           </p>
           <h2 className="mt-2 text-2xl font-bold">Doctor Card</h2>
           <p className="mt-2 text-sm text-ink/80">
-            10-second English summary, original Tamil audio, and spoken advice note.
+            Open any patient from the queue for the 10-second summary, audio, and Tamil advice.
           </p>
-        </div>
+        </Link>
       </section>
     </main>
   );
