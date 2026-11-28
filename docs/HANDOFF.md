@@ -5,7 +5,7 @@
 Phase 0 (Tasks 0.1, 0.2, 0.3) is implemented, unit-tested, and spike-verified locally with three
 clean conventional commits (0 secret-scan matches).
 
-### Commits (local `main`, ready to push)
+### Commits (pushed to `origin/main`)
 
 - `38b0213` `chore: compose skeleton boots without keys`
 - `7346b34` `chore: verify sarvam stt/tts and pin params`
@@ -40,14 +40,10 @@ clean conventional commits (0 secret-scan matches).
 4. **Secret scan:**
    - `git log -p | grep -nE "(AIza[0-9A-Za-z_-]{30}|AQ\.[0-9A-Za-z_-]{30}|gsk_[0-9A-Za-z]{30}|sk_[0-9A-Za-z_]{20}|postgres(ql)?://[^ ]*neon\.tech)"` returned **0 matches**.
 
-### Untested / sandbox blockers (run on host shell to close Gate 0)
+### Untested
 
-- **`git push -u origin main`:** Blocked in Gemini's macOS sandbox (`fatal: failed to get: -50` from macOS Keychain). Run `git push -u origin main` from your terminal.
-- **Docker Compose fresh-clone boot & landing screenshot:** Blocked in Gemini's macOS sandbox (`/Users/dhaanish/.docker/run/docker.sock: Operation not permitted` and `docker compose` plugin not exposed inside sandbox). Run from your terminal after pushing:
-  1. `git clone https://github.com/dhaanish597/Kural-OPD /tmp/kural-opd-gate0 && cd /tmp/kural-opd-gate0`
-  2. `docker compose up -d --build`
-  3. `curl -s http://localhost:8000/api/health` and `curl -s http://localhost:3000/api/health`
-  4. Open `http://localhost:3000` in a browser and confirm the landing page + bilingual KeyBanner render, then `docker compose down -v`.
+- Phone test, microphone, and listening to the TTS samples: not done.
+- Gate 0 did not boot the stack with keys set.
 
 ### Decisions taken (recorded in `docs/DECISIONS.md`)
 
@@ -60,10 +56,9 @@ clean conventional commits (0 secret-scan matches).
 ### Open items for the human
 
 - Listen to the 4 Tamil speaker samples in `eval/audio/tts_bulbul_v3_ta_*.wav` and pick the final `SARVAM_TTS_SPEAKER_TA` (`priya`, `kavitha`, `shruti`, or `anand`).
-- Run `git push -u origin main` and the fresh-clone `docker compose up --build` Gate 0 check on your host terminal.
 - Fill in `docs/BUILD_BY_VOICE.md` with your Wispr Flow start screenshot and dictation log.
 - Hosting decision on 29 Nov (reopen GCP billing or Render).
 
 ### Exact next step
 
-Once you confirm Gate 0 passes and pick the Tamil TTS speaker, start **Phase 1: Intake engine backend** (Tasks 1.1 to 1.6 in `docs/KURAL_OPD_IMPLEMENTATION_PLAN.md`).
+Pick the Tamil TTS speaker, then start **Phase 1: Intake engine backend** (Tasks 1.1 to 1.6 in `docs/KURAL_OPD_IMPLEMENTATION_PLAN.md`).
