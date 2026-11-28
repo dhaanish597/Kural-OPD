@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
-from app.audio.convert import AudioError
+from app.audio.convert import MAX_AUDIO_BYTES, AudioError
 from app.config import Settings
 from app.providers.base import ProviderError
 from app.routes.auth import make_staff_pin_guard
@@ -43,7 +43,7 @@ async def _read_draft_input(request: Request) -> _DraftInput:
     advice_en = raw_text if isinstance(raw_text, str) and raw_text.strip() else None
     upload = form.get("audio")
     if upload is not None and hasattr(upload, "read"):
-        audio_bytes = await upload.read()
+        audio_bytes = await upload.read(MAX_AUDIO_BYTES + 1)
         audio_mime = getattr(upload, "content_type", None) or "audio/wav"
         return _DraftInput(advice_en=advice_en, audio=audio_bytes, mime=audio_mime)
     return _DraftInput(advice_en=advice_en, audio=None, mime="audio/wav")

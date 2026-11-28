@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError
@@ -88,6 +89,22 @@ def _fallback_readback(state: IntakeState) -> str:
     return f"நான் குறிச்சுக்கிட்டது: {body}. {suffix}"
 
 
+_DIGITS = re.compile(r"\d+")
+_LATIN_WORD = re.compile(r"[A-Za-z]{3,}")
+
+
+def _is_grounded(text: str, filled: dict[str, Any]) -> bool:
+    """True when every number and English word in the read-back already appears in the slots.
+
+    Slot values are patient speech, so an LLM that follows an instruction hidden in them
+    could otherwise speak a disease name or a dose. Tamil connective words are allowed.
+    """
+    source = json.dumps(filled, ensure_ascii=False).lower()
+    numbers_ok = all(n in _DIGITS.findall(source) for n in _DIGITS.findall(text))
+    words_ok = all(w.lower() in source for w in _LATIN_WORD.findall(text))
+    return numbers_ok and words_ok
+
+
 async def write_readback_ta(llm: LLMRouter, state: IntakeState) -> str:
     """Generate a single spoken readback sentence with a deterministic template fallback."""
     suffix = say("READBACK_SUFFIX", state.reply_lang)
@@ -99,7 +116,7 @@ async def write_readback_ta(llm: LLMRouter, state: IntakeState) -> str:
         raw, _, _ = await llm.json(READBACK_SYSTEM_PROMPT, user_prompt, ReadbackSchema)
         parsed = ReadbackSchema.model_validate(raw)
         text = parsed.readback.replace("\u2014", " ").strip()
-        if text and len(text.split()) <= 50:
+        if text and len(text.split()) <= 50 and _is_grounded(text, state.filled):
             return text if text.endswith(suffix) else f"{text} {suffix}"
     except (ProviderError, ValidationError):
         pass

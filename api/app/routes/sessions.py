@@ -5,7 +5,7 @@ from typing import Literal
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from app.audio.convert import AudioError
+from app.audio.convert import MAX_AUDIO_BYTES, AudioError
 from app.services.turn_service import (
     SessionBusyError,
     SessionFinishedError,
@@ -35,7 +35,7 @@ def create_sessions_router(turn_service: TurnService) -> APIRouter:
         session_id: str,
         audio: UploadFile = File(...),
     ) -> SessionReply:
-        data = await audio.read()
+        data = await audio.read(MAX_AUDIO_BYTES + 1)
         mime = audio.content_type or "application/octet-stream"
         try:
             return await turn_service.handle_turn(session_id, data, mime)

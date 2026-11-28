@@ -18,6 +18,10 @@ SLOT_ORDER: list[str] = [
 ]
 MAX_FOLLOW_UPS = 8
 
+MAX_LIST_ITEMS = 10
+MAX_TEXT_CHARS = 80
+MAX_COMPLAINT_CHARS = 200
+
 VALID_SEVERITIES = {"mild", "moderate", "severe"}
 VALID_SEXES = {"female", "male", "other"}
 
@@ -49,13 +53,37 @@ def _can_write(state: IntakeState, slot: str) -> bool:
     return state.phase == "CORRECTION" or slot not in state.answered
 
 
+def _clean_text(value: Any, limit: int = MAX_TEXT_CHARS) -> str | None:
+    """Trimmed, length-capped string, or None for anything that is not non-empty text."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    return value.strip()[:limit]
+
+
+def _clean_medication(item: Any) -> dict[str, Any] | None:
+    """Accept {"name", "missed"} dicts or bare strings from the LLM; drop anything else."""
+    raw_name = item.get("name") if isinstance(item, dict) else item
+    name = _clean_text(raw_name)
+    if name is None:
+        return None
+    missed = item.get("missed") if isinstance(item, dict) else None
+    return {"name": name, "missed": missed if isinstance(missed, bool) else None}
+
+
+def _clean_list(key: str, values: list[Any]) -> list[Any]:
+    """Normalise LLM list output so the doctor card schema never fails on one bad item."""
+    cleaner = _clean_medication if key == "medications" else _clean_text
+    cleaned = [c for c in (cleaner(v) for v in values) if c is not None]
+    return cleaned[:MAX_LIST_ITEMS]
+
+
 def _apply_name_age(state: IntakeState, updates: dict[str, Any]) -> bool:
     if not _can_write(state, "name_age"):
         return False
     changed = False
-    name = updates.get("name")
-    if isinstance(name, str) and name.strip():
-        state.filled["name"] = name.strip()
+    name = _clean_text(updates.get("name"))
+    if name is not None:
+        state.filled["name"] = name
         changed = True
     age = updates.get("age")
     if isinstance(age, (int, float)) and not isinstance(age, bool) and 0 <= int(age) <= 120:
@@ -70,12 +98,12 @@ def _apply_name_age(state: IntakeState, updates: dict[str, Any]) -> bool:
 def _apply_chief_complaint(state: IntakeState, updates: dict[str, Any]) -> bool:
     if not _can_write(state, "chief_complaint"):
         return False
-    en = updates.get("chief_complaint_en")
-    ta = updates.get("chief_complaint_ta")
-    if isinstance(en, str) and en.strip():
-        state.filled["chief_complaint_en"] = en.strip()
-        if isinstance(ta, str) and ta.strip():
-            state.filled["chief_complaint_ta"] = ta.strip()
+    en = _clean_text(updates.get("chief_complaint_en"), MAX_COMPLAINT_CHARS)
+    ta = _clean_text(updates.get("chief_complaint_ta"), MAX_COMPLAINT_CHARS)
+    if en is not None:
+        state.filled["chief_complaint_en"] = en
+        if ta is not None:
+            state.filled["chief_complaint_ta"] = ta
         state.answered.add("chief_complaint")
         state.unclear.discard("chief_complaint")
         return True
@@ -115,7 +143,7 @@ def _apply_list_slot(
         return False
     val = updates.get(key)
     if isinstance(val, list):
-        state.filled[key] = val
+        state.filled[key] = _clean_list(key, val)
         state.answered.add(slot)
         state.unclear.discard(slot)
         return True
