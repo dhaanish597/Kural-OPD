@@ -8,6 +8,7 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.services.advice_checks import negation_issues, unit_issues
 from app.audio.convert import to_wav16k
 from app.config import Settings
 from app.db.models import Encounter
@@ -138,7 +139,11 @@ def verify_advice_fidelity(
     """Check that all drug names and numbers survive unchanged and none are invented."""
     allowed_nums = _allowed_source_numbers(advice_en)
     src_drugs = _extract_drug_tokens(advice_en)
-    issues = _tamil_issues(advice_en, advice_ta, allowed_nums, src_drugs)
+    issues = [
+        *_tamil_issues(advice_en, advice_ta, allowed_nums, src_drugs),
+        *unit_issues(advice_en, advice_ta),
+        *negation_issues(advice_en, advice_ta),
+    ]
     if back_translation_en:
         issues = [*issues, *_back_translation_issues(back_translation_en, allowed_nums, src_drugs)]
     return issues
@@ -237,8 +242,8 @@ class AdviceService:
 
             advice_ta, back_en = await self._translate(db, enc.id, text_en)
             issues = verify_advice_fidelity(text_en, advice_ta, back_en)
+            # Only the draft source is stored. advice_ta is the SENT text the patient page shows.
             enc.advice_en = text_en
-            enc.advice_ta = advice_ta
             db.commit()
             return AdviceDraftResponse(
                 advice_en=text_en,
@@ -259,10 +264,11 @@ class AdviceService:
             if enc is None:
                 raise AdviceNotFoundError("Encounter not found")
 
-            if enc.advice_en:
-                issues = verify_advice_fidelity(enc.advice_en, cleaned_ta)
-                if issues:
-                    raise AdviceSafetyError("; ".join(issues))
+            if not enc.advice_en:
+                raise AdviceSafetyError("Draft the advice first so it can be checked before sending")
+            issues = verify_advice_fidelity(enc.advice_en, cleaned_ta)
+            if issues:
+                raise AdviceSafetyError("; ".join(issues))
 
             _, audio_id, _ = await speak_cached(
                 db,
