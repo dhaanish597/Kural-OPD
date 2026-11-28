@@ -96,10 +96,21 @@ function QueueTable({ rows }: { rows: QueueItem[] }) {
 export function QueueList({ rows, isEmpty }: QueueListProps) {
   if (isEmpty) {
     return (
-      <section aria-label="Today queue" className="rounded-2xl border-2 border-ink bg-white">
-        <p className="p-8 text-center text-xl font-semibold text-ink/70">
-          No patients in today&apos;s queue yet.
-        </p>
+      <section aria-label="Today queue" className="queue-empty">
+        <div className="queue-empty-copy">
+          <p className="queue-empty-eyebrow"><span aria-hidden="true" /> LIVE QUEUE · READY</p>
+          <h2>No one is waiting right now.</h2>
+          <p>New patient intakes will appear here. Start a check-in to see Kural&apos;s voice-first handoff in action.</p>
+          <Link href="/kiosk" className="queue-empty-cta">Open patient kiosk <span aria-hidden="true">↗</span></Link>
+        </div>
+        <div className="queue-empty-visual" aria-hidden="true">
+          <div className="queue-orbit queue-orbit-one" />
+          <div className="queue-orbit queue-orbit-two" />
+          <div className="queue-voice-core">
+            <span /><span /><span /><span /><span /><span /><span />
+          </div>
+          <span className="queue-empty-caption">LISTENING STARTS HERE</span>
+        </div>
       </section>
     );
   }

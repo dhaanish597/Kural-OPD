@@ -41,7 +41,7 @@ export default function DoctorCardPage() {
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+    <main className="staff-page mx-auto min-h-screen max-w-5xl space-y-6 px-4 py-8 sm:px-6">
       <DoctorHeader card={card} />
       <RedFlagStrip redFlags={card.red_flags} />
       <section className="grid gap-5 md:grid-cols-2">
