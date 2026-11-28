@@ -1,55 +1,29 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { fetchPublicAdvice, PublicAdvice } from "@/lib/staffApi";
+import type { PublicAdvice } from "@/lib/staffApi";
+import { useAdvicePlayer, usePublicAdvice } from "@/lib/usePublicAdvice";
 
-export default function PublicAdvicePage() {
-  const params = useParams<{ code: string }>();
-  const code = params?.code || "";
-  const [advice, setAdvice] = useState<PublicAdvice | null>(null);
-  const [error, setError] = useState(false);
-  const [playing, setPlaying] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+function NotFoundScreen() {
+  return (
+    <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center px-6 text-center">
+      <p className="text-[28px] font-bold text-ink">
+        இந்த ஆலோசனை இணைப்பு கிடைக்கல. · Advice link not found.
+      </p>
+    </main>
+  );
+}
 
-  useEffect(() => {
-    if (!code) return;
-    fetchPublicAdvice(code)
-      .then(setAdvice)
-      .catch(() => setError(true));
-  }, [code]);
+function LoadingScreen() {
+  return (
+    <main role="status" className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center px-6 text-center">
+      <p className="text-[28px] font-bold text-ink">தயாராகுது... · Loading advice</p>
+    </main>
+  );
+}
 
-  const handlePlay = () => {
-    if (!advice?.audio_id) return;
-    if (!audioRef.current) {
-      const el = new Audio(`/api/audio/${advice.audio_id}`);
-      el.onended = () => setPlaying(false);
-      el.onerror = () => setPlaying(false);
-      audioRef.current = el;
-    }
-    audioRef.current.currentTime = 0;
-    setPlaying(true);
-    audioRef.current.play().catch(() => setPlaying(false));
-  };
-
-  if (error) {
-    return (
-      <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center px-6 text-center">
-        <p className="text-[28px] font-bold text-ink">
-          இந்த ஆலோசனை இணைப்பு கிடைக்கல. · Advice link not found.
-        </p>
-      </main>
-    );
-  }
-
-  if (!advice) {
-    return (
-      <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center px-6 text-center">
-        <p className="text-[28px] font-bold text-ink">தயாராகுது... · Loading advice</p>
-      </main>
-    );
-  }
-
+function AdviceNote({ advice }: { advice: PublicAdvice }) {
+  const player = useAdvicePlayer(advice.audio_id);
   return (
     <main
       data-testid="public-advice-page"
@@ -59,8 +33,8 @@ export default function PublicAdvicePage() {
         குரல் OPD · டாக்டர் ஆலோசனை
       </p>
 
-      <div className="w-full rounded-3xl border-4 border-ink bg-white p-8 shadow-[0_8px_0_#1A1A1A]">
-        <p lang="ta" className="text-[30px] font-bold leading-[1.45] text-ink sm:text-[34px]">
+      <div className="w-full rounded-3xl border-4 border-ink bg-white p-6 shadow-[0_8px_0_#1A1A1A] sm:p-8">
+        <p lang="ta" className="break-words text-[30px] font-bold leading-[1.45] text-ink sm:text-[34px]">
           {advice.advice_ta}
         </p>
       </div>
@@ -69,12 +43,21 @@ export default function PublicAdvicePage() {
         <button
           type="button"
           data-testid="play-advice-btn"
-          onClick={handlePlay}
-          className="rounded-full border-4 border-ink bg-cobalt px-10 py-5 text-2xl font-extrabold text-white shadow-[0_8px_0_#1A1A1A] active:translate-y-1"
+          onClick={player.play}
+          className="rounded-full border-4 border-ink bg-cobalt px-10 py-5 text-2xl font-extrabold text-white shadow-[0_8px_0_#1A1A1A] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amberpulse focus-visible:ring-offset-4 focus-visible:ring-offset-paper active:translate-y-1"
         >
-          {playing ? "மீண்டும் கேளுங்க · Replay" : "கேளுங்க · Play Voice Note"}
+          {player.playing ? "மீண்டும் கேளுங்க · Replay" : "கேளுங்க · Play Voice Note"}
         </button>
       ) : null}
     </main>
   );
+}
+
+export default function PublicAdvicePage() {
+  const params = useParams<{ code: string }>();
+  const { advice, notFound } = usePublicAdvice(params?.code || "");
+
+  if (notFound) return <NotFoundScreen />;
+  if (!advice) return <LoadingScreen />;
+  return <AdviceNote advice={advice} />;
 }

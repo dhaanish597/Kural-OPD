@@ -9,41 +9,46 @@ function resolveTargetUrl(request: NextRequest, pathSegments: string[]): string 
   return `${base}/api/${joined}${search}`;
 }
 
+const FORWARDED_REQUEST_HEADERS = ["content-type", "accept", "x-staff-pin"];
+
+function forwardHeaders(request: NextRequest): Headers {
+  const headers = new Headers();
+  for (const name of FORWARDED_REQUEST_HEADERS) {
+    const value = request.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  return headers;
+}
+
+async function relayResponse(upstream: Response): Promise<NextResponse> {
+  const responseHeaders = new Headers();
+  const upstreamType = upstream.headers.get("content-type");
+  if (upstreamType) responseHeaders.set("content-type", upstreamType);
+
+  const payload = await upstream.arrayBuffer();
+  return new NextResponse(payload, {
+    status: upstream.status,
+    headers: responseHeaders,
+  });
+}
+
 async function proxyRequest(
   request: NextRequest,
   context: { params: Promise<{ path: string[] }> },
 ): Promise<NextResponse> {
   const { path } = await context.params;
   const targetUrl = resolveTargetUrl(request, path);
-
-  const headers = new Headers();
-  const contentType = request.headers.get("content-type");
-  if (contentType) headers.set("content-type", contentType);
-  const accept = request.headers.get("accept");
-  if (accept) headers.set("accept", accept);
-  const staffPin = request.headers.get("x-staff-pin");
-  if (staffPin) headers.set("x-staff-pin", staffPin);
-
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
   const body = hasBody ? await request.arrayBuffer() : undefined;
 
   try {
     const upstream = await fetch(targetUrl, {
       method: request.method,
-      headers,
+      headers: forwardHeaders(request),
       body,
       cache: "no-store",
     });
-
-    const responseHeaders = new Headers();
-    const upstreamType = upstream.headers.get("content-type");
-    if (upstreamType) responseHeaders.set("content-type", upstreamType);
-
-    const payload = await upstream.arrayBuffer();
-    return new NextResponse(payload, {
-      status: upstream.status,
-      headers: responseHeaders,
-    });
+    return await relayResponse(upstream);
   } catch {
     return NextResponse.json(
       { detail: "Upstream API unreachable" },

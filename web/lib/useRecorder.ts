@@ -1,6 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createRecorder, LevelMonitor, startLevelMonitor } from "@/lib/mediaCapture";
+
+export { pickSupportedMimeType } from "@/lib/mediaCapture";
 
 export type RecorderState = "idle" | "requesting" | "denied" | "recording" | "sending";
 
@@ -20,167 +23,114 @@ export interface UseRecorderResult {
   setSending: (sending: boolean) => void;
 }
 
-const MIME_CANDIDATES = [
-  "audio/webm;codecs=opus",
-  "audio/webm",
-  "audio/mp4",
-  "audio/ogg;codecs=opus",
-  "audio/ogg",
-];
-
-export function pickSupportedMimeType(): string | undefined {
-  if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
-    return undefined;
-  }
-  return MIME_CANDIDATES.find((mime) => MediaRecorder.isTypeSupported(mime));
+/** Stable handles to the live media objects. */
+interface MediaRefs {
+  setLevel: (level: number) => void;
+  recorderRef: MutableRefObject<MediaRecorder | null>;
+  streamRef: MutableRefObject<MediaStream | null>;
+  monitorRef: MutableRefObject<LevelMonitor | null>;
+  maxTimerRef: MutableRefObject<ReturnType<typeof setTimeout> | null>;
+  cleanupMedia: () => void;
+  stop: () => void;
 }
 
-function computeRms(analyser: AnalyserNode): number {
-  const buf = new Float32Array(analyser.fftSize);
-  analyser.getFloatTimeDomainData(buf);
-  let sum = 0;
-  for (let i = 0; i < buf.length; i += 1) {
-    sum += buf[i] * buf[i];
-  }
-  return Math.sqrt(sum / buf.length);
+interface CaptureOptions {
+  silenceMs: number;
+  maxMs: number;
+  rmsThreshold: number;
+  minSpeechMs: number;
 }
 
-export function useRecorder(opts: UseRecorderOptions): UseRecorderResult {
-  const {
-    silenceMs = 1500,
-    maxMs = 90000,
-    rmsThreshold = 0.015,
-    minSpeechMs = 400,
-    onBlob,
-  } = opts;
-
-  const [state, setState] = useState<RecorderState>("idle");
+/** Owns the live media objects and releases all of them on cleanup and unmount. */
+function useMediaRefs(): { level: number; media: MediaRefs } {
   const [level, setLevel] = useState(0);
-
-  const onBlobRef = useRef(onBlob);
-  onBlobRef.current = onBlob;
-
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const monitorRef = useRef<LevelMonitor | null>(null);
   const maxTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
 
   const cleanupMedia = useCallback(() => {
-    if (pollTimerRef.current !== null) {
-      clearInterval(pollTimerRef.current);
-      pollTimerRef.current = null;
-    }
+    monitorRef.current?.stop();
+    monitorRef.current = null;
     if (maxTimerRef.current !== null) {
       clearTimeout(maxTimerRef.current);
       maxTimerRef.current = null;
     }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
-    if (audioCtxRef.current) {
-      void audioCtxRef.current.close();
-      audioCtxRef.current = null;
-    }
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
     setLevel(0);
   }, []);
 
   const stop = useCallback(() => {
     const rec = recorderRef.current;
-    if (rec && rec.state !== "inactive") {
-      rec.stop();
-    } else {
-      cleanupMedia();
-    }
+    if (rec && rec.state !== "inactive") rec.stop();
+    else cleanupMedia();
   }, [cleanupMedia]);
 
+  useEffect(() => cleanupMedia, [cleanupMedia]);
+
+  const media = useMemo(
+    () => ({ setLevel, recorderRef, streamRef, monitorRef, maxTimerRef, cleanupMedia, stop }),
+    [cleanupMedia, stop],
+  );
+  return { level, media };
+}
+
+/** Wires a granted mic stream to a recorder, the silence detector and the max-length timer. */
+function beginCapture(
+  stream: MediaStream,
+  media: MediaRefs,
+  opts: CaptureOptions,
+  onRecorded: (blob: Blob) => void,
+): void {
+  media.streamRef.current = stream;
+  const recorder = createRecorder(stream, onRecorded);
+  media.recorderRef.current = recorder;
+  media.monitorRef.current = startLevelMonitor(stream, {
+    silenceMs: opts.silenceMs,
+    rmsThreshold: opts.rmsThreshold,
+    minSpeechMs: opts.minSpeechMs,
+    onLevel: media.setLevel,
+    onSilence: media.stop,
+  });
+  media.maxTimerRef.current = setTimeout(media.stop, opts.maxMs);
+  recorder.start();
+}
+
+export function useRecorder(opts: UseRecorderOptions): UseRecorderResult {
+  const { silenceMs = 1500, maxMs = 90000, rmsThreshold = 0.015, minSpeechMs = 400 } = opts;
+  const [state, setState] = useState<RecorderState>("idle");
+  const onBlobRef = useRef(opts.onBlob);
+  onBlobRef.current = opts.onBlob;
+  const { level, media } = useMediaRefs();
+
   const setSending = useCallback((sending: boolean) => {
-    setState((prev) => {
-      if (prev === "denied") return prev;
-      return sending ? "sending" : "idle";
-    });
+    setState((prev) => (prev === "denied" ? prev : sending ? "sending" : "idle"));
   }, []);
 
+  const handleRecorded = useCallback(
+    (blob: Blob) => {
+      media.recorderRef.current = null;
+      media.cleanupMedia();
+      setState("sending");
+      onBlobRef.current(blob);
+    },
+    [media],
+  );
+
   const start = useCallback(async () => {
-    if (recorderRef.current && recorderRef.current.state === "recording") {
-      return;
-    }
+    if (media.recorderRef.current?.state === "recording") return;
     setState("requesting");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      streamRef.current = stream;
-
-      const mimeType = pickSupportedMimeType();
-      const recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType })
-        : new MediaRecorder(stream);
-      recorderRef.current = recorder;
-      chunksRef.current = [];
-
-      recorder.ondataavailable = (event) => {
-        if (event.data && event.data.size > 0) {
-          chunksRef.current.push(event.data);
-        }
-      };
-
-      recorder.onstop = () => {
-        const finalMime = recorder.mimeType || mimeType || "audio/webm";
-        const blob = new Blob(chunksRef.current, { type: finalMime });
-        chunksRef.current = [];
-        recorderRef.current = null;
-        cleanupMedia();
-        setState("sending");
-        onBlobRef.current(blob);
-      };
-
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (AudioCtx) {
-        const ctx = new AudioCtx();
-        audioCtxRef.current = ctx;
-        const source = ctx.createMediaStreamSource(stream);
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 256;
-        source.connect(analyser);
-
-        let speechMs = 0;
-        let lowMs = 0;
-        const stepMs = 50;
-        pollTimerRef.current = setInterval(() => {
-          const rms = computeRms(analyser);
-          setLevel(Math.min(1, rms * 6));
-          if (rms >= rmsThreshold) {
-            speechMs += stepMs;
-            lowMs = 0;
-          } else if (speechMs >= minSpeechMs) {
-            lowMs += stepMs;
-            if (lowMs >= silenceMs) {
-              stop();
-            }
-          }
-        }, stepMs);
-      }
-
-      maxTimerRef.current = setTimeout(() => {
-        stop();
-      }, maxMs);
-
-      recorder.start();
+      beginCapture(stream, media, { silenceMs, maxMs, rmsThreshold, minSpeechMs }, handleRecorded);
       setState("recording");
     } catch {
-      cleanupMedia();
+      // getUserMedia rejected or the recorder failed to start: show the permission-denied state.
+      media.cleanupMedia();
       setState("denied");
     }
-  }, [cleanupMedia, maxMs, minSpeechMs, rmsThreshold, silenceMs, stop]);
+  }, [handleRecorded, maxMs, media, minSpeechMs, rmsThreshold, silenceMs]);
 
-  useEffect(() => {
-    return () => {
-      cleanupMedia();
-    };
-  }, [cleanupMedia]);
-
-  return { state, level, start, stop, setSending };
+  return { state, level, start, stop: media.stop, setSending };
 }
