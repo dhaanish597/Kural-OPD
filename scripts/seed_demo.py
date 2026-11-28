@@ -11,22 +11,21 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "api"))
 
+from datetime import datetime
+
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
 from app.db.models import Encounter, utcnow
+from app.db.repo import EncounterRepo
 from app.db.session import create_db_engine, init_db, make_session_factory
 
 
-def seed_database(session_factory: sessionmaker[Session], seed_demo: int) -> int:
-    """Insert 3 synthetic encounters when seed_demo == 1. Returns count inserted."""
-    if seed_demo != 1:
-        return 0
-    now = utcnow()
-    samples = [
+def _demo_patient_1(now: datetime, token: int | None) -> Encounter:
+    return (
         Encounter(
             status="AWAITING_DOCTOR",
-            token_no=1,
+            token_no=token,
             channel="web",
             reply_lang="ta",
             state={
@@ -50,10 +49,15 @@ def seed_database(session_factory: sessionmaker[Session], seed_demo: int) -> int
             quotes=[{"ta": "2 நாளா fever இருக்கு, BP மாத்திரை miss பண்ணிட்டேன்", "en": "Fever for 2 days, missed BP tablet"}],
             created_at=now,
             updated_at=now,
-        ),
+        )
+    )
+
+
+def _demo_patient_2(now: datetime, token: int | None) -> Encounter:
+    return (
         Encounter(
             status="AWAITING_DOCTOR",
-            token_no=2,
+            token_no=token,
             channel="web",
             reply_lang="ta",
             state={
@@ -77,7 +81,12 @@ def seed_database(session_factory: sessionmaker[Session], seed_demo: int) -> int
             quotes=[{"ta": "5 நாளா கொஞ்சம் தலைவலி இருக்கு", "en": "Mild headache for 5 days"}],
             created_at=now,
             updated_at=now,
-        ),
+        )
+    )
+
+
+def _demo_red_flag(now: datetime, token: int | None) -> Encounter:
+    return (
         Encounter(
             status="RED_FLAG",
             token_no=None,
@@ -105,9 +114,21 @@ def seed_database(session_factory: sessionmaker[Session], seed_demo: int) -> int
             quotes=[{"ta": "அம்மா நெஞ்சு வலிக்குது", "en": "Having chest pain"}],
             created_at=now,
             updated_at=now,
-        ),
-    ]
+        )
+    )
+
+
+def seed_database(session_factory: sessionmaker[Session], seed_demo: int) -> int:
+    """Insert 3 synthetic encounters when seed_demo == 1. Returns count inserted.
+
+    Token numbers continue from today's highest token so seeding never duplicates one.
+    """
+    if seed_demo != 1:
+        return 0
+    now = utcnow()
     with session_factory() as db:
+        first = EncounterRepo(db).next_token_for_ist_day(now)
+        samples = [_demo_patient_1(now, first), _demo_patient_2(now, first + 1), _demo_red_flag(now, None)]
         db.add_all(samples)
         db.commit()
     return len(samples)
