@@ -1,23 +1,5 @@
-import { expect, Page, test } from "@playwright/test";
-import fs from "node:fs";
-import path from "node:path";
-
-const SHOTS_DIR = path.resolve(__dirname, "../test-results/screenshots");
-
-function ensureShotsDir() {
-  fs.mkdirSync(SHOTS_DIR, { recursive: true });
-}
-
-async function shotBothViewports(page: Page, name: string) {
-  ensureShotsDir();
-  for (const [label, width, height] of [
-    ["375", 375, 812],
-    ["1440", 1440, 900],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await page.screenshot({ path: path.join(SHOTS_DIR, `${name}-${label}.png`), fullPage: true });
-  }
-}
+import { expect, test } from "@playwright/test";
+import { shotBothViewports } from "./shots";
 
 function makeReply(overrides: Record<string, unknown> = {}) {
   return {
@@ -151,7 +133,9 @@ test.describe("Kural OPD Kiosk E2E", () => {
 
     await mic.click();
     await mic.click();
-    await expect(page.getByText(/penicillin/)).toBeVisible();
+    // The heard-text line also contains "penicillin", so match the caption exactly.
+    await expect(page.getByText("allergies: ['penicillin']. சரியா?", { exact: true })).toBeVisible();
+    await expect(page.getByText(/நான் கேட்டது: .*penicillin/)).toBeVisible();
   });
 
   test("3. Red flag escalation shows full-bleed emergency screen", async ({ page }) => {
