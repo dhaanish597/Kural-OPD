@@ -1,6 +1,9 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import KioskPage from "@/app/kiosk/page";
+import { KioskClient } from "@/components/KioskClient";
+import type { BannerState } from "@/lib/serverHealth";
+
+const OK_BANNER: BannerState = { kind: "ok" };
 
 function makeReply(overrides: Record<string, unknown> = {}) {
   return {
@@ -73,13 +76,22 @@ describe("KioskPage UI states", () => {
       }),
     );
 
-    render(<KioskPage />);
+    render(<KioskClient banner={OK_BANNER} />);
     await act(async () => {
       await Promise.resolve();
     });
 
     expect(screen.getByTestId("missing-keys-banner")).toBeTruthy();
     expect((screen.getByTestId("mic-button") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("shows the server-provided key banner while the session is still starting", () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+
+    render(<KioskClient banner={{ kind: "missing", missing: ["STT", "TTS", "LLM"] }} />);
+
+    expect(screen.getByText(/Voice keys not set/)).toBeTruthy();
+    expect(screen.getByText(/Starting Kural/)).toBeTruthy();
   });
 
   it("shows bilingual mic-denied guidance and Try again button when permission is denied", async () => {
@@ -91,7 +103,7 @@ describe("KioskPage UI states", () => {
       vi.fn().mockResolvedValue({ ok: true, json: async () => makeReply() }),
     );
 
-    render(<KioskPage />);
+    render(<KioskClient banner={OK_BANNER} />);
     await act(async () => {
       await Promise.resolve();
     });
@@ -124,7 +136,7 @@ describe("KioskPage UI states", () => {
       });
     vi.stubGlobal("fetch", fetchMock);
 
-    render(<KioskPage />);
+    render(<KioskClient banner={OK_BANNER} />);
     await act(async () => {
       await Promise.resolve();
     });
@@ -147,7 +159,7 @@ describe("KioskPage UI states", () => {
       .mockImplementationOnce(() => new Promise(() => {}));
     vi.stubGlobal("fetch", fetchMock);
 
-    render(<KioskPage />);
+    render(<KioskClient banner={OK_BANNER} />);
     await act(async () => {
       await Promise.resolve();
     });
@@ -187,7 +199,7 @@ describe("KioskPage UI states", () => {
       });
     vi.stubGlobal("fetch", fetchMock);
 
-    render(<KioskPage />);
+    render(<KioskClient banner={OK_BANNER} />);
     await act(async () => {
       await Promise.resolve();
     });
@@ -219,7 +231,7 @@ describe("KioskPage UI states", () => {
       });
     vi.stubGlobal("fetch", fetchMock);
 
-    render(<KioskPage />);
+    render(<KioskClient banner={OK_BANNER} />);
     await act(async () => {
       await Promise.resolve();
     });
