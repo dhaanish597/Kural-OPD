@@ -19,7 +19,7 @@ export function PinForm({ onSubmit }: PinFormProps) {
     <form
       onSubmit={handleSubmit}
       data-testid="staff-pin-form"
-      className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-ink bg-white p-5"
+      className="flex flex-wrap items-center gap-3 rounded-xl border border-[#c9c9c5] bg-white p-5"
     >
       <label htmlFor="staff-pin" className="text-lg font-bold text-ink">
         Staff PIN required:
@@ -34,7 +34,7 @@ export function PinForm({ onSubmit }: PinFormProps) {
       />
       <button
         type="submit"
-        className={`rounded-full border-2 border-ink bg-cobalt px-6 py-2 text-lg font-bold text-white ${FOCUS_RING}`}
+        className={`rounded-full bg-[#0041CA] px-6 py-3 text-lg font-bold text-white ${FOCUS_RING}`}
       >
         Unlock
       </button>

@@ -20,7 +20,7 @@ export function Captions({ text, heardText, lang }: CaptionsProps) {
         {text}
       </p>
       {heardText ? (
-        <p className="max-w-xl rounded-xl border border-ink/15 bg-white/80 px-4 py-2 text-lg font-medium text-ink/75">
+        <p className="max-w-xl border-l-2 border-amberpulse bg-white/60 px-5 py-3 text-[28px] leading-normal font-medium text-ink/75">
           {lang === "en" ? `Heard: ${heardText}` : `நான் கேட்டது: ${heardText}`}
         </p>
       ) : null}

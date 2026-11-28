@@ -13,7 +13,7 @@ export function AdvicePanel(props: AdvicePanelProps) {
   return (
     <section
       aria-label="Tamil advice voice note"
-      className="space-y-5 rounded-2xl border-2 border-ink bg-white p-5 sm:p-6"
+      className="space-y-5 border-t-4 border-[#0041CA] bg-[#F0D7FF] p-5 sm:p-7"
     >
       <AdviceComposer advice={advice} />
 

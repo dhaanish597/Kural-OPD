@@ -89,3 +89,7 @@ Not written yet: **hosting** (Cloud Run vs Render). `docs/PROVIDERS.md` says all
 4. Claude: write `docs/FIELD_NOTES.md` from the notes, fix top usability issues, run `scripts/eval_stt.py`.
 5. Human then Claude: hosting decision, `gcloud auth` or Render account, secrets, deploy, smoke test on mobile data, seed Neon from the host, add the daily cap for advice and sessions first.
 6. 10 live intakes, `scripts/usage_report.py` to `docs/USAGE.md`, fill README TODOs, re-run the clean-clone check against the public URL.
+
+## Isolated design branch, 29 Nov 2026
+
+Design work is in `/Users/dhaanish/Documents/kural-opd-design-sandbox` on `kural-landing-design`, based on V0 commit `6aca15e`. No push or deployment. See `docs/design/IMPLEMENTATION_STATUS.md`, `TEST_REPORT.md`, and `VISUAL_REVIEW.md` for results and explicit remaining gates. Original checkout remains on `main` at `d1c0c6f` with its prior untracked build outputs. Exact next step: run a key-free isolated Compose stack when Docker is available, review synthetic populated clinical states at the required viewports, and complete further design and accessibility/performance passes before treating the redesign as complete.

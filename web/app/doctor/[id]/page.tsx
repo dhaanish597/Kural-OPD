@@ -44,7 +44,8 @@ export default function DoctorCardPage() {
     <main className="staff-page mx-auto min-h-screen max-w-5xl space-y-6 px-4 py-8 sm:px-6">
       <DoctorHeader card={card} />
       <RedFlagStrip redFlags={card.red_flags} />
-      <section className="grid gap-5 md:grid-cols-2">
+      <div className="border-b border-[#c9c9c5] pb-3"><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#704000]">Intake / Clinical overview</p><p className="mt-1 text-sm text-[#4a4a4a]">Review patient-reported information and confirm unclear details.</p></div>
+      <section aria-label="Clinical overview" className="grid gap-4 md:grid-cols-[1.15fr_0.85fr]">
         <ComplaintCard card={card} />
         <HistoryCard card={card} />
       </section>

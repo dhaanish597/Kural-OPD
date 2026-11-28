@@ -1,85 +1,59 @@
-import Image from "next/image";
 import Link from "next/link";
-const workflow = [
-  { number: "01", title: "Speak naturally", detail: "Tamil, Tanglish, and the words people already use." },
-  { number: "02", title: "Hear it back", detail: "A patient-led read-back makes room to correct what was heard." },
-  { number: "03", title: "Care starts clearer", detail: "The care team receives a concise, structured handoff." },
-];
+import { LandingJourney } from "./LandingJourney";
+import styles from "./HomeLanding.module.css";
+
+function Brand() {
+  return <Link href="/" className={styles.brand} aria-label="Kural OPD home"><span className={styles.brandIcon} aria-hidden="true">க</span><span><strong>Kural</strong><small>OPD INTAKE</small></span></Link>;
+}
+
+function ListeningLine() {
+  return <svg className={styles.listeningLine} viewBox="0 0 620 300" fill="none" aria-hidden="true">
+    <path d="M0 150h72c16 0 17-28 28-28s12 56 23 56 12-96 24-96 12 136 25 136 12-96 24-96 12 56 23 56 12-28 28-28h54" />
+    <path d="M285 150c70 0 55-91 127-91h208M285 150h335M285 150c70 0 55 91 127 91h208" />
+    <circle cx="285" cy="150" r="8" /><circle cx="620" cy="59" r="4" /><circle cx="620" cy="150" r="4" /><circle cx="620" cy="241" r="4" />
+  </svg>;
+}
+
+function Hero() {
+  return <section className={styles.hero}>
+    <div className={styles.heroWords}><p className={styles.kicker}>A VOICE-FIRST OPD PROTOTYPE <span> / TAMIL NADU</span></p>
+      <h1>Every story<br />starts with <em>a voice.</em></h1>
+      <p className={styles.lede}>Patients speak in Tamil, Tanglish or English. Kural helps turn their words into a structured English handoff for the care team.</p>
+      <div className={styles.actions}><Link className={styles.primary} href="/kiosk">Start voice intake <span aria-hidden="true">↗</span></Link><a className={styles.secondary} href="#journey">See the journey <span aria-hidden="true">↓</span></a></div>
+      <p className={styles.smallNote}>Built to support a conversation, not replace a clinician.</p>
+    </div>
+    <div className={styles.heroVisual} aria-label="An illustration of a voice becoming a structured handoff" role="img">
+      <div className={styles.visualTop}><span>THE LISTENING LINE</span><span>VOICE → CONTEXT</span></div>
+      <span className={styles.tamilMark} lang="ta">குரல்</span><span className={styles.visualTranslation}>KURAL / VOICE</span><ListeningLine />
+      <div className={styles.visualFields}><span>WHAT WAS SAID</span><span>WHAT TO CLARIFY</span><span>WHAT THE DOCTOR SEES</span></div>
+      <div className={styles.visualBottom}><span>ONE PATIENT’S WORDS</span><span>THE BEGINNING OF CARE ↗</span></div>
+    </div>
+  </section>;
+}
+
+function Context() {
+  return <section className={styles.context} id="why-voice"><div><p className={styles.kicker}>THE FIRST CONVERSATION</p><h2>Care begins before<br /><em>the consultation.</em></h2></div>
+    <div className={styles.contextText}><p>For someone more comfortable speaking Tamil than filling a form, the first step can be the hardest to navigate. A busy care team needs the story without losing the person behind it.</p><p>Kural offers a place to speak naturally, hear the story back, and correct it before the handoff.</p></div>
+    <div className={styles.contextFooter}><span>VOICE IN THE PATIENT’S WORDS</span><span className={styles.contextRule} /><span>CONTEXT FOR THE CARE TEAM</span></div>
+  </section>;
+}
+
+function CareTeam() {
+  return <section className={styles.team} id="care-team"><div className={styles.teamIntro}><p className={styles.kicker}>THREE PEOPLE. ONE CONTINUOUS STORY.</p><h2>Different needs.<br /><em>A shared thread.</em></h2><p>The patient’s voice moves through the workflow while each person sees what matters to them.</p></div>
+    <div className={styles.teamRows}><article><span>01 / PATIENT</span><h3>Speak, listen, correct.</h3><p>One tap to speak. Short follow-ups adapt to what has been shared, followed by a spoken read-back.</p></article><article><span>02 / NURSE</span><h3>Know who needs attention.</h3><p>A live queue keeps intake status visible. A red-flag match interrupts intake and alerts the nurse.</p></article><article><span>03 / DOCTOR</span><h3>See the story in context.</h3><p>A structured English card sits alongside the original words and audio. The doctor reviews Tamil advice before sharing it by link or QR code.</p></article></div>
+    <Link className={styles.teamLink} href="/nurse">Open the care team view <span aria-hidden="true">↗</span></Link>
+  </section>;
+}
+
+function Safety() {
+  return <section className={styles.safety}><div><p className={styles.kicker}>BUILT WITH BOUNDARIES</p><h2>Intelligence with<br /><em>a clear role.</em></h2></div><div className={styles.safetyContent}><p>AI helps understand and structure what was said. A separate, deterministic red-flag check can interrupt the intake and alert a nurse.</p><p className={styles.safetyCallout}>Kural assists communication. It does not diagnose, prescribe or replace a doctor. A red-flag check is not a guarantee that every emergency will be detected.</p></div></section>;
+}
 
 export function HomeLanding() {
-  return (
-    <main className="landing-shell">
-      <nav className="landing-nav" aria-label="Main navigation">
-        <Link className="brand-lockup" href="/" aria-label="Kural OPD home">
-          <span className="brand-mark" aria-hidden="true"><span /></span>
-          <span><strong>Kural</strong><small>VOICE FOR CARE</small></span>
-        </Link>
-        <div className="nav-links">
-          <a href="#how-it-works">How it works</a>
-          <a href="#care-team">For care teams</a>
-        </div>
-        <Link className="nav-cta" href="/kiosk">Open the kiosk <span aria-hidden="true">↗</span></Link>
-      </nav>
-
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-copy">
-          <p className="eyebrow"><span className="live-dot" /> VOICE-FIRST OPD · TAMIL NADU</p>
-          <h1 id="hero-title">Care begins<br />when <em>every voice</em><br />is heard.</h1>
-          <p className="hero-intro">A calmer first step into care. Kural helps patients share what they are feeling in Tamil or Tanglish, then gives the care team a clearer place to begin.</p>
-          <div className="hero-actions">
-            <Link className="button-primary" href="/kiosk">Try the patient kiosk <span aria-hidden="true">↗</span></Link>
-            <a className="text-link" href="#how-it-works">See how Kural works <span aria-hidden="true">↓</span></a>
-          </div>
-          <div className="hero-note"><span className="note-rule" />No forms to fill. No diagnosis from Kural. Just a better conversation starter.</div>
-        </div>
-
-        <div className="hero-art" aria-label="Illustration of a spoken voice becoming a care note" role="img">
-          <Image className="hero-portrait" src="/images/kural-voice-portrait.png" alt="" fill priority sizes="(max-width: 850px) 100vw, 48vw" />
-          <div className="art-topline"><span>ONE VOICE, A CLEARER START</span><span>01 — 03</span></div>
-          <svg className="flow-lines" viewBox="0 0 600 440" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M-60 308 C 92 255, 132 416, 268 332 S 412 169, 658 225" />
-            <path d="M-70 334 C 86 284, 143 438, 279 352 S 420 194, 668 248" />
-            <path d="M-75 363 C 92 312, 151 461, 293 373 S 431 221, 668 274" />
-          </svg>
-          <div className="orbit orbit-one" /><div className="orbit orbit-two" />
-          <div className="orbit-label label-tamil"><span lang="ta">தமிழ்</span> <i /></div>
-          <div className="orbit-label label-tanglish"><i /> Tanglish</div>
-          <div className="voice-core"><div className="core-glyph"><span /><span /><span /><span /><span /><span /><span /></div><small>YOUR VOICE<br />LEADS THE WAY</small></div>
-          <div className="signal-card signal-in"><span className="signal-icon">01</span><span><b>Patient speaks</b><small>In their own words</small></span><span className="signal-bars" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span></div>
-          <div className="signal-card signal-out"><span className="signal-icon signal-icon-light">02</span><span><b>Care team listens</b><small>With context, not guesswork</small></span><span className="signal-arrow" aria-hidden="true">↗</span></div>
-          <div className="art-caption"><span className="caption-dot" /> BUILT FOR THE FIRST MOMENT OF CARE</div>
-        </div>
-      </section>
-
-      <div className="trust-strip" aria-label="Kural principles">
-        <span><b>01</b> Tamil + Tanglish, naturally</span><span><b>02</b> Patient confirms what was heard</span><span><b>03</b> Clinician stays in control</span>
-      </div>
-
-      <div className="signal-marquee" aria-label="Speak, understand, prepare, confirm">
-        <div className="signal-marquee-track" aria-hidden="true">
-          {[0, 1].map((loop) => <span className="signal-marquee-group" key={loop}><span>Speak</span><i /> <span>Understand</span><i /> <span>Prepare</span><i /> <span>Confirm</span><i /> <span lang="ta">குரல்</span><i /></span>)}
-        </div>
-      </div>
-
-      <section className="workflow-section" id="how-it-works">
-        <div className="section-heading"><div><p className="eyebrow">A SMALLER GAP TO CARE</p><h2>From spoken story<br />to a clearer handoff.</h2></div><p>Designed around the way people already communicate, with the clinical team firmly in the loop.</p></div>
-        <div className="workflow-grid">
-          {workflow.map((step, index) => <article className={`workflow-card workflow-card-${index + 1}`} key={step.number}><div className="workflow-card-top"><span>{step.number}</span><span className="workflow-symbol" aria-hidden="true">{index === 0 ? "〰" : index === 1 ? "↺" : "⌁"}</span></div><h3>{step.title}</h3><p>{step.detail}</p><div className="workflow-line" aria-hidden="true" /></article>)}
-        </div>
-      </section>
-
-      <section className="care-section" id="care-team">
-        <div className="care-copy"><p className="eyebrow">ONE WORKFLOW, TWO PERSPECTIVES</p><h2>Less repeating.<br /><em>More listening.</em></h2><p>Patients get a voice-first intake. Nurses get a live queue with urgent flags. Doctors get a concise card with the patient&apos;s own words close at hand.</p><Link className="text-link" href="/nurse">Explore the care team view <span aria-hidden="true">↗</span></Link></div>
-        <div className="care-preview" aria-label="Care team workflow preview">
-          <div className="preview-toolbar"><span className="preview-brand"><span className="brand-mark mini" aria-hidden="true"><span /></span> KURAL / CARE DESK</span><span className="preview-status"><i /> INTAKE FLOW</span></div>
-          <div className="preview-body"><div className="preview-rail"><span className="rail-active">01</span><span>02</span><span>03</span></div><div className="preview-content"><small>THE PATIENT&apos;S STORY</small><h3>“It started this morning...”</h3><div className="preview-wave" aria-hidden="true">{Array.from({ length: 34 }, (_, index) => <i key={index} style={{ height: `${14 + ((index * 29 + 17) % 34)}px` }} />)}</div><div className="preview-divider" /><div className="preview-summary"><span>THE NEXT STEP</span><b>Listen. Confirm. Hand off.</b><small>Original voice stays part of the story.</small></div></div></div>
-          <div className="preview-footer"><span>VOICE IN, CONTEXT THROUGH</span><span><span lang="ta">தமிழ்</span> · EN</span></div>
-        </div>
-      </section>
-
-      <section className="closing-cta"><span className="closing-orbit" aria-hidden="true" /><p className="eyebrow">A BETTER FIRST HELLO</p><h2>Let the patient<br />start with their voice.</h2><Link className="button-light" href="/kiosk">Enter the patient kiosk <span aria-hidden="true">↗</span></Link><span className="closing-tamil" aria-hidden="true">குரல்</span></section>
-
-      <footer className="site-footer"><Link className="brand-lockup footer-brand" href="/"><span className="brand-mark" aria-hidden="true"><span /></span><span><strong>Kural</strong><small>VOICE FOR CARE</small></span></Link><p>Built for India Runs on Voice<br />A voice-first OPD intake prototype for Tamil Nadu.</p><div className="footer-links"><Link href="/kiosk">Patient kiosk</Link><Link href="/nurse">Care team</Link></div><span className="footer-mark">A clearer start, together.</span></footer>
-    </main>
-  );
+  return <main className={styles.shell}><nav className={styles.nav} aria-label="Main navigation"><Brand /><div className={styles.navLinks}><a href="#journey">The journey</a><a href="#care-team">For care teams</a></div><Link href="/kiosk" className={styles.navAction}>Open kiosk <span aria-hidden="true">↗</span></Link></nav>
+    <Hero /><div className={styles.ribbon}><span>LISTEN</span><span>→</span><span>UNDERSTAND</span><span>→</span><span>CONFIRM</span><span>→</span><span>HAND OFF</span></div>
+    <Context /><LandingJourney /><CareTeam /><Safety />
+    <section className={styles.closing}><p className={styles.kicker}>THE FIRST WORD IS THEIRS</p><h2>Let the story<br /><em>begin here.</em></h2><Link className={styles.lightButton} href="/kiosk">Start voice intake <span aria-hidden="true">↗</span></Link><span className={styles.closingTamil} lang="ta" aria-hidden="true">குரல்</span></section>
+    <footer className={styles.footer}><Brand /><p>A voice-first OPD intake prototype for Tamil Nadu.<br />Built for India Runs on Voice, organized by Scaler and Wispr Flow.</p><div><Link href="/kiosk">Patient kiosk ↗</Link><Link href="/nurse">Care team ↗</Link></div></footer>
+  </main>;
 }

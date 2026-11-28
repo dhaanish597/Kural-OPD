@@ -38,12 +38,12 @@ const LABELS: Record<MicVisualState, { ta: string; en: string; aria: string }> =
 };
 
 const BUTTON_COLORS: Record<MicVisualState, string> = {
-  idle: "bg-cobalt text-white border-ink shadow-[0_10px_0_#1A1A1A] hover:brightness-110 active:translate-y-1 active:shadow-[0_4px_0_#1A1A1A]",
+  idle: "bg-cobalt text-white border-cobalt hover:brightness-110 active:scale-95",
   recording:
-    "bg-amberpulse text-ink border-ink shadow-[0_10px_0_#1A1A1A] active:translate-y-1 active:shadow-[0_4px_0_#1A1A1A]",
-  thinking: "bg-lavender text-ink border-ink shadow-[0_6px_0_#1A1A1A] cursor-wait",
+    "bg-amberpulse text-ink border-ink active:scale-95",
+  thinking: "bg-lavender text-ink border-ink cursor-wait",
   speaking:
-    "bg-ink text-paper border-cobalt shadow-[0_10px_0_#0041CA] active:translate-y-1",
+    "bg-ink text-paper border-ink active:scale-95",
   disabled: "bg-ink/20 text-ink/50 border-ink/30 cursor-not-allowed",
 };
 
@@ -116,7 +116,7 @@ function MicHalo({ visualState, level }: MicHaloProps) {
       <span
         aria-hidden="true"
         style={{ transform: `scale(${ringScale})` }}
-        className="pointer-events-none absolute h-52 w-52 rounded-full bg-amberpulse/40 transition-transform duration-100 motion-reduce:transform-none sm:h-60 sm:w-60"
+        className="pointer-events-none absolute h-52 w-52 rounded-full border-2 border-amberpulse bg-amberpulse/20 transition-transform duration-100 motion-reduce:transform-none sm:h-60 sm:w-60"
       />
     );
   }
@@ -124,7 +124,7 @@ function MicHalo({ visualState, level }: MicHaloProps) {
     return (
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute h-52 w-52 animate-pulse rounded-full border-4 border-cobalt/50 motion-reduce:animate-none sm:h-60 sm:w-60"
+        className="pointer-events-none absolute h-52 w-52 animate-pulse rounded-full border-2 border-cobalt/50 motion-reduce:animate-none sm:h-60 sm:w-60"
       />
     );
   }
@@ -136,7 +136,7 @@ export function MicButton({ visualState, level, disabled, onPress }: MicButtonPr
 
   return (
     <div className="flex flex-col items-center gap-5">
-      <div className="relative flex items-center justify-center">
+      <div className="relative flex items-center justify-center rounded-full border border-cobalt/20 p-3 sm:p-5">
         <MicHalo visualState={visualState} level={level} />
 
         <button
@@ -146,7 +146,7 @@ export function MicButton({ visualState, level, disabled, onPress }: MicButtonPr
           disabled={disabled || visualState === "thinking"}
           aria-label={label.aria}
           onClick={onPress}
-          className={`relative z-10 flex h-44 w-44 flex-col items-center justify-center rounded-full border-4 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amberpulse focus-visible:ring-offset-4 focus-visible:ring-offset-paper sm:h-52 sm:w-52 ${BUTTON_COLORS[visualState]}`}
+          className={`relative z-10 flex h-44 w-44 flex-col items-center justify-center rounded-full border-2 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amberpulse focus-visible:ring-offset-4 focus-visible:ring-offset-paper sm:h-52 sm:w-52 ${BUTTON_COLORS[visualState]}`}
         >
           <MicIcon visualState={visualState} />
         </button>

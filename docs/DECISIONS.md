@@ -91,3 +91,9 @@ Each entry records a choice made during the build, the alternative rejected, and
 - **Decision:** Persistence tests use in-memory SQLite by default. Setting `KURAL_TEST_DATABASE_URL` runs the same tests against a real Postgres 16, dropping and recreating the schema per test. JSON columns use SQLAlchemy `JSON` (Postgres `json`), not `jsonb`.
 - **Alternative rejected:** A Postgres test container for every run, and `jsonb` columns.
 - **Why:** The default suite stays under 2 seconds with no Docker. The Postgres run proves the `uuid`, `json` and `timestamptz` columns and IST token queries work on the production database type. We never query inside the JSON, so `jsonb` indexing buys nothing at this scale.
+
+## Design sandbox: the listening line
+
+- **Decision:** Use an editorial listening-line motif that turns a waveform into structured paths, with the plan's palette and code-native SVG/CSS.
+- **Alternative rejected:** Decorative 3D objects and a new animation library.
+- **Why:** The line communicates the actual voice-to-handoff journey while keeping the interface lightweight and legible on low-cost devices. The workflow example is explicitly illustrative.

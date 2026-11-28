@@ -27,7 +27,7 @@ function SafetyBlocker({ issues }: { issues: string[] }) {
 function BackTranslation({ text }: { text: string }) {
   if (!text) return null;
   return (
-    <div data-testid="back-translation" className="rounded-xl border border-ink/30 bg-lavender/45 p-3">
+    <div data-testid="back-translation" className="border border-[#c9c9c5] bg-[#F1F0EC] p-4">
       <p className="text-xs font-extrabold uppercase text-ink/70">
         English Back-Translation (verify before sending)
       </p>
@@ -51,7 +51,7 @@ function SendGateNote({ gate }: { gate: SendGate }) {
 export function AdviceReview({ advice, draft }: AdviceReviewProps) {
   const gate = sendGate(draft, advice.adviceEn, advice.editedTa);
   return (
-    <div className="space-y-4 rounded-xl border-2 border-ink/30 bg-paper p-4">
+    <div className="space-y-4 border-l-4 border-[#FFA946] bg-[#ffffff] p-4 sm:p-5">
       <div className="space-y-1">
         <label htmlFor="advice-ta" className="block text-sm font-bold uppercase text-ink/75">
           Tamil Draft (editable, drug names stay in English)
@@ -75,7 +75,7 @@ export function AdviceReview({ advice, draft }: AdviceReviewProps) {
         data-testid="send-advice-btn"
         disabled={advice.busy || !gate.canSend}
         onClick={advice.send}
-        className={`rounded-full border-2 border-ink bg-ink px-6 py-3 text-base font-extrabold text-paper disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS_RING}`}
+        className={`rounded-full bg-[#0041CA] px-6 py-3 text-base font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS_RING}`}
       >
         Send to Patient
       </button>
