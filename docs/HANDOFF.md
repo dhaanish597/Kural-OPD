@@ -45,7 +45,7 @@ reviews (spec, security, clinical safety), fixed the serious findings, and pushe
 - **No human voice yet.** Every "live" run used Sarvam TTS output as the input audio. No real mic, no Safari or iOS test.
 - Extraction eval (31/31 on Gemini and Groq) was not re-run tonight (paid calls). The 26 cases were written by the same agent that built the extractor, so treat 100% as a small-sample result.
 - The advice draft, send and patient audio page were not run against real providers tonight (`E2E_LIVE=1` not run).
-- `git push` and the public clean-clone run: see section 7.
+- The public clean-clone run passed (section 7). Organisers may still differ (other OS, slower network).
 
 ## 4. Known open issues (not fixed tonight)
 
@@ -75,7 +75,11 @@ Not written yet: **hosting** (Cloud Run vs Render). `docs/PROVIDERS.md` says all
 
 ## 7. Push and public clean-clone check
 
-(Filled in after the push below.)
+- `git push origin main`: `bb01214..fa02dba  main -> main`. `git rev-list --count origin/main..main` gives 0.
+- Pre-push secret scan from AGENTS.md section 3 printed nothing. Input docs were never committed.
+- `scripts/clean_clone_check.sh` (default: public URL https://github.com/dhaanish597/Kural-OPD) printed
+  `health: {"status":"ok","db":true,"providers":{"stt":false,"tts":false,"llm":null}}` and
+  `PASS: clean clone boots with no .env and renders the kiosk`.
 
 ## 8. Exact next steps (Sun 29 Nov)
 
