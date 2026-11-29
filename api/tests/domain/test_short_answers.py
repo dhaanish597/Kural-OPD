@@ -47,3 +47,22 @@ def test_letters_and_digits_are_split_for_the_extractor() -> None:
     assert llm_transcript("Danish19") == "Danish 19"
     assert llm_transcript("3நாளா fever") == "3 நாளா fever"
     assert llm_transcript("BP 140/90") == "BP 140/90"
+
+
+async def test_stretched_fillers_and_stray_letters_are_a_miss_without_an_llm_call() -> None:
+    for noise in ("ம்ம்ம்", "ம்ம்...", "hmmm", "Hmm.", "a"):
+        llm = FakeLLM(result=EMPTY)
+        _, action, _ = await step(_intake(), noise, LLMRouter(primary=llm, fallback=None))
+        assert llm.calls == 0, noise
+        assert action.kind == "didnt_hear", noise
+
+
+async def test_short_tamil_word_with_a_vowel_sign_reaches_the_extractor() -> None:
+    llm = FakeLLM(result=EMPTY)
+    await step(_intake("chief_complaint"), "கை", LLMRouter(primary=llm, fallback=None))
+    assert llm.calls == 1
+
+
+def test_medical_tokens_in_capitals_are_not_split() -> None:
+    assert llm_transcript("COVID19 vandhuchu") == "COVID19 vandhuchu"
+    assert llm_transcript("H1N1") == "H1N1"

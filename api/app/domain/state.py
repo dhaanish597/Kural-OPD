@@ -8,7 +8,7 @@ from pydantic import BaseModel
 
 from app.domain.confirm import confirm_text
 from app.domain.extraction import ExtractionResult, extract, template_readback, write_readback_ta
-from app.domain.quick_reply import quick_yes_no
+from app.domain.quick_reply import is_noise_word, quick_yes_no
 from app.domain.redflags import RedFlagHit, detect
 from app.domain.slots import IntakeState, apply_updates, next_slot
 from app.domain.templates import TEMPLATES, say
@@ -29,8 +29,6 @@ SHORT_VALID_REPLIES = {
     "illa",
     "sari",
 }
-# Hesitation sounds that carry no answer: still a miss, with no LLM call.
-FILLER_WORDS = {"ம்ம்", "ம்", "ஹ்ம்", "ஆ", "hmm", "hm", "mm", "um", "uh", "ah", "er"}
 
 
 class Action(BaseModel):
@@ -94,14 +92,10 @@ def _is_too_short(transcript: str, phase: str) -> bool:
         return False
     if phase in {"CONSENT", "READBACK"}:
         return False
-    word = words[0].casefold().strip(".,!?")
-    if word in SHORT_VALID_REPLIES:
+    if words[0].casefold().strip(".,!?") in SHORT_VALID_REPLIES:
         return False
-    if word in FILLER_WORDS:
-        return True
     # A single real word ("Danish19", "19", "fever") is an answer; only fillers and stray letters are noise.
-    letters = sum(ch.isalpha() for ch in word)
-    return not (any(ch.isdigit() for ch in word) or letters >= 2)
+    return is_noise_word(words[0])
 
 
 def _update_language(state: IntakeState, detected: str) -> bool:

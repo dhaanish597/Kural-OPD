@@ -46,7 +46,8 @@ def _strip_null_updates(raw: dict[str, Any]) -> dict[str, Any]:
     return raw
 
 
-_GLUED = re.compile(r"(?<=[A-Za-z\u0B80-\u0BFF])(?=\d)|(?<=\d)(?=[A-Za-z\u0B80-\u0BFF])")
+# Lowercase or Tamil next to digits only, so capitalised codes like "COVID19" and "H1N1" stay whole.
+_GLUED = re.compile(r"(?<=[a-z\u0B80-\u0BFF])(?=\d)|(?<=\d)(?=[a-z\u0B80-\u0BFF])")
 
 
 def llm_transcript(transcript: str) -> str:

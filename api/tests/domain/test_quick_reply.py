@@ -48,3 +48,19 @@ async def test_readback_yes_skips_the_llm_and_finishes() -> None:
     state, _, _ = await step(readback, "ஆமா", LLMRouter(primary=llm, fallback=None))
     assert llm.calls == 0
     assert state.phase == "DONE"
+
+
+def test_romanised_tanglish_yes_no_counts_as_tamil() -> None:
+    for word in ("sari", "aama", "illa"):
+        assert quick_yes_no(word, "CONSENT").detected_language == "ta", word
+    assert quick_yes_no("ok", "CONSENT").detected_language == "en"
+
+
+def test_mixed_no_then_yes_goes_to_the_llm() -> None:
+    assert quick_yes_no("இல்ல சரி", "READBACK") is None
+
+
+async def test_red_flag_at_consent_still_escalates_before_the_shortcut() -> None:
+    llm = FakeLLM(result={})
+    state, action, hits = await step(IntakeState(), "சரி நெஞ்சு வலிக்குது", LLMRouter(primary=llm, fallback=None))
+    assert hits and action.kind == "escalate"
