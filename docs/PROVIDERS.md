@@ -70,3 +70,15 @@ auditioning `bulbul:v4-flash` persona voices tomorrow).
 - Neon URLs start `postgresql://`. `api/app/config.py` normalizes them to `postgresql+psycopg://`.
 - All four Google Cloud billing accounts on this Google login show **Closed**, so hosting (reopen
   billing or Render) is decided on 29 Nov.
+
+### LLM latency, Sun 29 Nov (extraction prompt, about 1,160 input tokens)
+
+| Provider | 5 calls (ms) | Median |
+|---|---|---|
+| Gemini `gemini-3.5-flash-lite` (default thinking: minimal) | 3168, 3588, 7973, 6491, 4066 | 4066 ms |
+| Groq `openai/gpt-oss-20b`, default effort | 846, 1006, 750, 585, 858 | 846 ms |
+| Groq `openai/gpt-oss-20b`, `reasoning_effort=low` | 660 (single call after the rate limit reset) | 660 ms |
+
+Groq free tier on this key: 1,000 requests and 8,000 tokens per minute (`x-ratelimit-limit-tokens: 8000`).
+One extraction call uses about 1,250 tokens, so about 6 calls per minute before HTTP 429.
+Full-intake timings are in DECISIONS 17.

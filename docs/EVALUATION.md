@@ -1,6 +1,8 @@
 # Evaluation Results (Phase 1)
 
-Generated on 2026-11-28 13:46 UTC from `eval/extraction_cases.jsonl` (26 cases).
+Groq runs use `reasoning_effort=low` (DECISIONS 17). The 26 cases were written by the agent that built the extractor, so treat 100% as a small-sample result.
+
+Generated on 2026-11-29 07:13 UTC from `eval/extraction_cases.jsonl` (26 cases).
 
 Command used:
 ```bash
@@ -9,8 +11,8 @@ api/.venv/bin/python scripts/eval_extraction.py
 
 ### Gemini (`gemini-3.5-flash-lite`)
 
-- **Overall field accuracy:** 31/31 (100.0%)
-- **Provider errors:** 0
+- **Overall field accuracy:** 30/31 (96.8%)
+- **Provider errors:** 1
 
 | Field | Passed | Total | Accuracy |
 |---|---:|---:|---:|
@@ -26,8 +28,11 @@ api/.venv/bin/python scripts/eval_extraction.py
 | `medications_missed` | 1 | 1 | 100.0% |
 | `name` | 3 | 3 | 100.0% |
 | `pregnant` | 1 | 1 | 100.0% |
-| `severity` | 3 | 3 | 100.0% |
+| `severity` | 2 | 3 | 66.7% |
 | `sex` | 1 | 1 | 100.0% |
+
+Misses:
+- sev_severe_ta: ProviderError (Gemini HTTP 503)
 
 ### Groq (`openai/gpt-oss-20b`)
 

@@ -45,7 +45,7 @@ In Tamil Nadu outpatient clinics, patients describe symptoms in spoken Tamil or 
 2. FastAPI validates MIME/size (<= 5 MB), stores original audio, and converts to 16 kHz mono WAV (trimmed to 28 s) via `ffmpeg`.
 3. Sarvam `saaras:v4` (`codemix`, `language_code=unknown`, clinical `keyterms`) transcribes the audio.
 4. Deterministic red-flag engine (`api/app/domain/redflags.py`) scans the transcript immediately.
-5. `LLMRouter` calls Gemini (`gemini-3.5-flash-lite`) with automatic fallback to Groq (`openai/gpt-oss-20b`) strictly for structured JSON extraction (with Pydantic validation + 1 repair retry).
+5. `LLMRouter` calls Groq (`openai/gpt-oss-20b`, low reasoning effort) with automatic fallback to Gemini (`gemini-3.5-flash-lite`) strictly for structured JSON extraction (with Pydantic validation + 1 repair retry). A plain yes/no at consent or read-back skips the LLM.
 6. Red-flag engine also scans `gloss_en`; deterministic state machine (`api/app/domain/state.py`) picks the next question, read-back, or token finish.
 7. Sarvam `bulbul:v3` synthesizes the reply (cached in Postgres `tts_cache`), and every provider call writes a `usage_events` row.
 
@@ -59,13 +59,13 @@ In Tamil Nadu outpatient clinics, patients describe symptoms in spoken Tamil or 
 
 ## Evaluation Results
 
-From `docs/EVALUATION.md` (verified on 2026-11-28):
+From `docs/EVALUATION.md` (verified on 2026-11-29):
 
 | Check | Result | Command |
 |---|---|---|
 | Red-flag lexicon (`eval/redflag_cases.jsonl`, 52 cases) | 100.0% recall, 100.0% precision | `api/.venv/bin/python scripts/eval_redflags.py` |
-| Live extraction: Gemini (`gemini-3.5-flash-lite`, 26 cases / 31 checks) | 31/31 (100.0%) | `api/.venv/bin/python scripts/eval_extraction.py` |
-| Live extraction: Groq (`openai/gpt-oss-20b`, 26 cases / 31 checks) | 31/31 (100.0%) | `api/.venv/bin/python scripts/eval_extraction.py` |
+| Live extraction: Gemini (`gemini-3.5-flash-lite`, 26 cases / 31 checks) | 30/31 (96.8%); the miss was a Gemini HTTP 503, not a wrong answer | `api/.venv/bin/python scripts/eval_extraction.py` |
+| Live extraction: Groq (`openai/gpt-oss-20b`, low reasoning effort, 26 cases / 31 checks) | 31/31 (100.0%) | `api/.venv/bin/python scripts/eval_extraction.py` |
 | STT CER/WER on our own simulated-test recordings (`eval/audio/field/labels.jsonl`) | [TODO: run after simulated tests] | `api/.venv/bin/python scripts/eval_stt.py` |
 
 ## Usage and Cost per Intake
