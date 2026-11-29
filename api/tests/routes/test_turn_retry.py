@@ -89,3 +89,28 @@ async def test_overlong_turn_id_is_rejected() -> None:
         sid = (await ac.post("/api/sessions", json={"channel": "web"})).json()["session_id"]
         resp = await _post(ac, sid, "x" * 65)
     assert resp.status_code == 422
+
+
+class FlakySTT(FakeSTT):
+    """Fails the first call (a provider blip), then works."""
+
+    async def transcribe(self, wav: bytes, keyterms: list[str]):
+        if self.calls == 0:
+            self.calls += 1
+            raise RuntimeError("transient provider blip")
+        return await super().transcribe(wav, keyterms)
+
+
+async def test_retry_after_a_failed_turn_runs_again_instead_of_replaying_the_failure() -> None:
+    app, factory = _make_app_and_session(
+        stt=FlakySTT(transcripts=["ஆமா சரி"]),
+        llm=LLMRouter(primary=FakeLLM(result=CONSENT_YES), fallback=None),
+    )
+    transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
+        sid = (await ac.post("/api/sessions", json={"channel": "web"})).json()["session_id"]
+        failed = await _post(ac, sid, "t-1")
+        retry = await _post(ac, sid, "t-1")
+    assert failed.status_code == 500
+    assert retry.status_code == 200
+    assert _patient_turns(factory) == 1

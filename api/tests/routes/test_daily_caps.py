@@ -97,3 +97,9 @@ def test_default_caps_are_set() -> None:
     cfg = Settings(_env_file=None)
     assert cfg.daily_session_limit == 300
     assert cfg.daily_provider_call_limit == 2500
+
+
+def test_session_cap_allows_exactly_the_limit() -> None:
+    client, _ = _client(daily_session_limit=2)
+    codes = [client.post("/api/sessions", json={"channel": "web"}).status_code for _ in range(3)]
+    assert codes == [200, 200, 429]

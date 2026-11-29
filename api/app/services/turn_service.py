@@ -170,7 +170,14 @@ class TurnService:
             if self._recent.get(session_id, ("", task))[1] is task:
                 self._recent.pop(session_id, None)
 
-        task.add_done_callback(lambda _t: asyncio.get_running_loop().call_later(REPLAY_KEEP_S, forget))
+        def on_done(done: asyncio.Task[SessionReply]) -> None:
+            # Only a successful reply is replayed. A failed turn (provider blip) must run again.
+            if done.cancelled() or done.exception() is not None:
+                forget()
+            else:
+                asyncio.get_running_loop().call_later(REPLAY_KEEP_S, forget)
+
+        task.add_done_callback(on_done)
 
     async def _process_turn(self, session_id: str, audio: bytes, mime: str) -> SessionReply:
         uid = parse_session_id(session_id)
