@@ -1,0 +1,24 @@
+.ribbon { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; pointer-events: none; }
+.ribbon[data-ribbon-ready="false"] { display: none; }
+.closingGround { fill: #102b24; }
+.glow, .halo, .edge, .bars, .pulse { fill: none; stroke-linecap: round; }
+.glow { stroke-width: 56px; opacity: .036; }
+.halo { stroke-width: 26px; opacity: .085; }
+.edge { stroke-width: 1px; opacity: .32; }
+.bars { stroke-width: 1.75px; opacity: .57; }
+.words { fill: #78503d; opacity: .56; font: 500 20px 'Noto Sans Tamil', Arial, sans-serif; letter-spacing: .055em; }
+.tamilWords { letter-spacing: normal; }
+.pulse { display: none; stroke: #ca9769; stroke-width: 11px; stroke-dasharray: 27 1000; opacity: .22; }
+@supports (animation-timeline: scroll(root block)) {
+  .pulse { display: block; animation: ripple-travel linear both; animation-timeline: scroll(root block); animation-range: 10% 100%; }
+  :global(#top[data-landing-motion="paused"]) .pulse { display: none; animation: none; }
+}
+@keyframes ripple-travel { from { stroke-dashoffset: 34; } to { stroke-dashoffset: -969; } }
+@media (max-width: 650px) {
+  .glow { stroke-width: 34px; }
+  .halo { stroke-width: 16px; opacity: .07; }
+  .edge { opacity: .24; }
+  .bars { stroke-width: 1.35px; opacity: .45; }
+  .words { font-size: 14px; opacity: .43; }
+}
+@media (prefers-reduced-motion: reduce) { .pulse { display: none; animation: none; } }

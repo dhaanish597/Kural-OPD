@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AsciiScene } from "./AsciiScene";
 import { LandingJourney } from "./LandingJourney";
 import { LandingCare } from "./LandingCare";
+import { VoiceRibbon } from "./landing-scene/VoiceRibbon";
 import { MotionToggle } from "./landing-scene/MotionToggle";
 import styles from "./HomeLanding.module.css";
 
@@ -39,23 +40,8 @@ function Hero() {
   </section>;
 }
 
-function VoiceThread() {
-  return <div className={styles.voiceThread} data-testid="voice-thread" aria-hidden="true"><svg>
-    <defs>
-      <pattern id="landing-voice-wave" width="36" height="164" patternUnits="userSpaceOnUse">
-        <path d="M18 0c0 27 14 35 14 52s-26 22-26 42 12 42 12 70" />
-        <path d="M18 0c0 27-7 35-7 52s13 22 13 42-6 42-6 70" />
-      </pattern>
-      <mask id="landing-voice-mask"><rect width="100%" height="100%" fill="url(#landing-voice-wave)" /></mask>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#landing-voice-wave)" />
-    <g mask="url(#landing-voice-mask)"><rect className={styles.threadSignal} width="100%" height="100%" /></g>
-  </svg></div>;
-}
-
 function Closing() {
-  return <section className={styles.closing} aria-labelledby="closing-title">
-    <div className={styles.closingRibbon} aria-hidden="true" />
+  return <section className={styles.closing} id="landing-closing" aria-labelledby="closing-title">
     <span className={styles.closingTamil} lang="ta" aria-hidden="true">குரல்</span>
     <div className={styles.closingBody}>
       <h2 id="closing-title">Let the first word<br />be theirs.</h2>
@@ -76,15 +62,19 @@ export function HomeLanding({ serviceStatus }: { serviceStatus?: ReactNode }) {
       </div>
     </nav>
     <Hero />
-    <VoiceThread />
-    <LandingJourney />
-    <LandingCare />
-    <Closing />
-    {serviceStatus && <div className={styles.serviceStatus}>{serviceStatus}</div>}
-    <footer className={styles.footer}>
-      <Brand />
-      <p>A voice-first OPD intake prototype for India Runs on Voice.</p>
-      <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
-    </footer>
+    <div className={styles.storySurface}>
+      <VoiceRibbon />
+      <div className={styles.storyContent}>
+        <LandingJourney />
+        <LandingCare />
+        <Closing />
+        {serviceStatus && <div className={styles.serviceStatus}>{serviceStatus}</div>}
+        <footer className={styles.footer}>
+          <Brand />
+          <p>A voice-first OPD intake prototype for India Runs on Voice.</p>
+          <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+        </footer>
+      </div>
+    </div>
   </main>;
 }

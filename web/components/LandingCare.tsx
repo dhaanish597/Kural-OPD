@@ -59,7 +59,7 @@ function TeamBridge() {
 
 function SafetyPreview() {
   const [flag, setFlag] = useState(false);
-  return <section className={styles.safety} aria-labelledby="safety-title">
+  return <section className={styles.safety} id="landing-safety" aria-labelledby="safety-title">
     <div className={styles.safetyCopy}>
       <h2 id="safety-title">When the nurse<br />needs to know.</h2>
       <p>A fixed set of red-flag rules checks the transcript and its English gloss. A match interrupts the intake and alerts the nurse for review.</p>

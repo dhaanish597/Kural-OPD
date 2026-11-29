@@ -1,5 +1,5 @@
 .team, .safety { padding: clamp(62px, 7vw, 102px) var(--gutter); }
-.team { border-top: 1px solid #1b3e3230; background: #ece5cf; }
+.team { border-top: 1px solid #1b3e3230; background: #e3d8b83b; }
 .heading { display: grid; grid-template-columns: 1.4fr .65fr; align-items: end; gap: 30px; padding-bottom: clamp(23px, 4vw, 50px); }
 .heading h2, .safety h2 { font: 400 clamp(46px, 6.6vw, 96px)/.93 var(--serif); letter-spacing: -.062em; }
 .heading p, .safetyCopy p { max-width: 412px; color: #365246; font-size: clamp(18px, 1.45vw, 22px); line-height: 1.5; }
@@ -31,7 +31,7 @@
 .record b { display: block; font-size: 17px; }
 .record small { display: block; color: #375e4e; font-size: 14px; }
 .record > span { padding: 5px 7px; border-radius: 3px; background: #e4e7cf; color: #1c4634; font-size: 13px; }
-.safety { display: grid; grid-template-columns: 1fr 1.04fr; align-items: center; gap: clamp(25px, 8vw, 115px); background: #f6efdd; }
+.safety { display: grid; grid-template-columns: 1fr 1.04fr; align-items: center; gap: clamp(25px, 8vw, 115px); background: #fff7e62b; }
 .safetyCopy p { margin: 18px 0 11px; }
 .safetyDemo { min-height: 285px; padding: 20px; border: 1px solid #294b3a45; background: #f9f6e9; transition: border-color .3s; }
 .safetyDemo[data-flag='true'] { border-color: #a34531; }

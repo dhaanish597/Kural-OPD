@@ -1,12 +1,11 @@
 .journey {
-  --paper: #f5efe2;
+  --paper: var(--story-paper, #fbf4e5);
   --ink: #17372d;
   --muted: #52655b;
   --rust: #9f402c;
   --rule: #c6cfc1;
-  background: var(--paper);
   color: var(--ink);
-  padding: clamp(56px, 7vw, 106px) clamp(20px, 5vw, 76px) clamp(46px, 5vw, 72px);
+  padding: clamp(218px, 15.7vw, 226px) clamp(20px, 5vw, 76px) clamp(46px, 5vw, 72px);
   scroll-margin-top: 16px;
 }
 
@@ -94,6 +93,7 @@
 }
 
 @media (max-width: 680px) {
+  .journey { padding-top: 145px; }
   .intro { align-items: start; flex-direction: column; gap: 14px; padding-bottom: 30px; }
   .intro h2 { font-size: clamp(48px, 10.9vw, 70px); }
   .intro > p { max-width: 34ch; margin: 0; }

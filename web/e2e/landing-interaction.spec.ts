@@ -50,16 +50,53 @@ test("the care-team portraits have a separate liquid reveal", async ({ page }) =
   await expect(page.getByRole("link", { name: /choose an encounter/i })).toHaveAttribute("href", "/nurse");
 });
 
-test("the voice signal travels with document scroll and pauses on request", async ({ page }) => {
+test("the background ribbon runs from top-left to bottom-right with alternating sweeps", async ({ page }) => {
   await page.goto("/");
-  const thread = page.getByTestId("voice-thread");
-  const signal = thread.locator("g rect");
-  const translation = () => signal.evaluate((node) => new DOMMatrixReadOnly(getComputedStyle(node).transform).m42);
-  const start = await translation();
+  const ribbon = page.getByTestId("voice-thread");
+  const path = ribbon.locator("path[data-ribbon-route]");
+  await expect(path).toBeAttached();
+  const shape = await path.evaluate((element: SVGPathElement) => {
+    const { width, height } = element.ownerSVGElement!.viewBox.baseVal;
+    const length = element.getTotalLength();
+    const points = Array.from({ length: 25 }, (_, i) => element.getPointAtLength(length * i / 24));
+    return {
+      start: [points[0].x / width, points[0].y / height],
+      end: [points[24].x / width, points[24].y / height],
+      reverses: points.some((point, index) => index > 0 && points[index - 1].x - point.x > width * .12),
+    };
+  });
+  expect(shape.start[0]).toBeLessThan(.15);
+  expect(shape.start[1]).toBeLessThan(.03);
+  expect(shape.end[0]).toBeGreaterThan(.9);
+  expect(shape.end[1]).toBeGreaterThan(.95);
+  expect(shape.reverses).toBe(true);
+  await expect(ribbon.locator("textPath").first()).toContainText("In my own words");
+  await expect(ribbon.locator("path[data-ribbon-bars]")).toHaveAttribute("d", /M.+[lL]/);
+  await expect(ribbon).toHaveCSS("pointer-events", "none");
+});
+
+test("the opening lettering clears the journey heading on tablets", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 780 });
+  await page.goto("/");
+  const ribbon = page.getByTestId("voice-thread");
+  await expect(ribbon).toHaveAttribute("data-ribbon-ready", "true");
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const words = await ribbon.locator("text").boundingBox();
+  const heading = await page.getByRole("heading", { name: "Follow the voice." }).boundingBox();
+  expect(words && heading && words.y + words.height).toBeLessThan(heading?.y ?? 0);
+});
+
+test("the ribbon glint follows the page and switches off when motion is paused", async ({ page }) => {
+  await page.goto("/");
+  const pulse = page.getByTestId("voice-thread").locator("path[data-ribbon-pulse]");
+  await expect(pulse).toBeAttached();
+  const position = () => pulse.evaluate((el) => Number.parseFloat(getComputedStyle(el).strokeDashoffset));
+  const start = await position();
   await page.locator("#care-team").evaluate((node) => node.scrollIntoView({ behavior: "instant" }));
-  await expect.poll(translation).toBeGreaterThan(start + 1000);
+  await expect.poll(position).toBeLessThan(start - 25);
   await page.getByRole("button", { name: /pause decorative motion/i }).click();
-  await expect(signal).toBeHidden();
+  await expect(pulse).toBeHidden();
+  await expect(page.getByTestId("voice-thread")).toBeVisible();
 });
 
 test.describe("touch artwork", () => {
@@ -108,6 +145,9 @@ test("reduced motion shows a readable workflow with static artwork", async ({ pa
   await expect(page.getByText("Patient confirmation", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Care speaks her language." }).first()).toBeVisible();
   await expect(page.getByTestId("ascii-scene")).toHaveAttribute("data-reveal", "idle");
+  const ribbon = page.getByTestId("voice-thread");
+  await expect(ribbon).toBeVisible();
+  await expect(ribbon.locator("path[data-ribbon-pulse]")).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
