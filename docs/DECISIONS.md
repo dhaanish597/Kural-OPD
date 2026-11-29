@@ -91,3 +91,9 @@ Each entry records a choice made during the build, the alternative rejected, and
 - **Decision:** Persistence tests use in-memory SQLite by default. Setting `KURAL_TEST_DATABASE_URL` runs the same tests against a real Postgres 16, dropping and recreating the schema per test. JSON columns use SQLAlchemy `JSON` (Postgres `json`), not `jsonb`.
 - **Alternative rejected:** A Postgres test container for every run, and `jsonb` columns.
 - **Why:** The default suite stays under 2 seconds with no Docker. The Postgres run proves the `uuid`, `json` and `timestamptz` columns and IST token queries work on the production database type. We never query inside the JSON, so `jsonb` indexing buys nothing at this scale.
+
+## 16. Simulated testing instead of a clinic field session (plan Phase 3)
+
+- **Decision:** No clinic field session. We test with simulated OPD visits: the builder (and family where possible) play patients in their own voices on a real mic, and every result is labelled as simulated in `docs/SIMULATED_TESTS.md`, the README and the deck.
+- **Alternative rejected:** Plan Phase 3 (5+ outside testers and staff at a clinic).
+- **Why:** Getting clinic access, patient consent and staff time was not possible inside the Round 2 window. Labelling the tests as simulated keeps every claim honest; we do not present any quote, workaround or number as observed in a clinic.

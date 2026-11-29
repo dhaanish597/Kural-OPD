@@ -9,8 +9,6 @@ Voice-first Tamil and Tanglish outpatient (OPD) intake so the doctor hears the p
 
 ## The Problem
 
-[TODO: add Phase 3 field observations, clinic numbers, and exact Tamil/English quotes from `docs/FIELD_NOTES.md`.]
-
 In Tamil Nadu outpatient clinics, patients describe symptoms in spoken Tamil or Tanglish while doctors document in English during brief consultations. Key details such as missed doses, drug allergies, and duration are easy to miss or lose in translation.
 
 ## Who Is It For?
@@ -31,7 +29,7 @@ In Tamil Nadu outpatient clinics, patients describe symptoms in spoken Tamil or 
 
 ## Alternatives People Use Today
 
-[TODO: add exact workarounds observed in `docs/FIELD_NOTES.md` (family translators, paper registers, plastic bags of old prescriptions).]
+[TODO: add sourced workarounds from Phase 8 research. We did not run a clinic field session, so nothing here is observed by us.]
 
 ## What Kural OPD Does
 
@@ -68,7 +66,7 @@ From `docs/EVALUATION.md` (verified on 2026-11-28):
 | Red-flag lexicon (`eval/redflag_cases.jsonl`, 52 cases) | 100.0% recall, 100.0% precision | `api/.venv/bin/python scripts/eval_redflags.py` |
 | Live extraction: Gemini (`gemini-3.5-flash-lite`, 26 cases / 31 checks) | 31/31 (100.0%) | `api/.venv/bin/python scripts/eval_extraction.py` |
 | Live extraction: Groq (`openai/gpt-oss-20b`, 26 cases / 31 checks) | 31/31 (100.0%) | `api/.venv/bin/python scripts/eval_extraction.py` |
-| Field STT CER/WER (`eval/audio/field/labels.jsonl`) | [TODO: run after Phase 3] | `api/.venv/bin/python scripts/eval_stt.py` |
+| STT CER/WER on our own simulated-test recordings (`eval/audio/field/labels.jsonl`) | [TODO: run after simulated tests] | `api/.venv/bin/python scripts/eval_stt.py` |
 
 ## Usage and Cost per Intake
 
