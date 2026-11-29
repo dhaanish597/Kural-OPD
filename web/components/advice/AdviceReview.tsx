@@ -1,6 +1,7 @@
 "use client";
 
-import { FOCUS_RING } from "@/components/ui/focus";
+import { STAGE_FIELD } from "@/components/advice/AdviceComposer";
+import { stageButton } from "@/components/ui/buttons";
 import { SendGate, sendGate } from "@/lib/adviceGate";
 import type { AdviceDraft } from "@/lib/staffApi";
 import type { AdviceDraftState } from "@/lib/useAdviceDraft";
@@ -13,8 +14,8 @@ interface AdviceReviewProps {
 function SafetyBlocker({ issues }: { issues: string[] }) {
   if (issues.length === 0) return null;
   return (
-    <div role="alert" data-testid="safety-blocker" className="rounded-xl border-2 border-[#B91C1C] bg-[#B91C1C]/10 p-3 text-[#B91C1C]">
-      <p className="font-extrabold">Send blocked: drug or number mismatch</p>
+    <div role="alert" data-testid="safety-blocker" className="rounded-2xl border-l-[6px] border-alarm bg-cream px-4 py-3 text-pine">
+      <p className="font-bold text-alarm">Send blocked: drug or number mismatch</p>
       <ul className="mt-1 list-disc pl-5 text-sm font-semibold">
         {issues.map((issue) => (
           <li key={issue}>{issue}</li>
@@ -27,11 +28,9 @@ function SafetyBlocker({ issues }: { issues: string[] }) {
 function BackTranslation({ text }: { text: string }) {
   if (!text) return null;
   return (
-    <div data-testid="back-translation" className="border border-[#c9c9c5] bg-[#F1F0EC] p-4">
-      <p className="text-xs font-extrabold uppercase text-ink/70">
-        English Back-Translation (verify before sending)
-      </p>
-      <p className="mt-1 text-base font-semibold text-ink">{text}</p>
+    <div data-testid="back-translation" className="rounded-2xl border border-cream/25 bg-cream/[0.06] p-4">
+      <p className="text-sm font-bold text-haze">English back-translation. Check it matches what you meant.</p>
+      <p className="mt-2 text-lg">{text}</p>
     </div>
   );
 }
@@ -42,7 +41,7 @@ function SendGateNote({ gate }: { gate: SendGate }) {
     ? "You edited the Tamil. The back-translation above is for the original draft; the server re-checks drugs and doses on send."
     : gate.reason;
   return (
-    <p role="status" data-testid="send-gate-note" className="rounded-xl border border-ink/30 bg-amberpulse/30 p-3 text-sm font-semibold text-ink">
+    <p role="status" data-testid="send-gate-note" className="rounded-2xl bg-butter px-4 py-3 text-sm font-semibold text-pine">
       {text}
     </p>
   );
@@ -51,22 +50,22 @@ function SendGateNote({ gate }: { gate: SendGate }) {
 export function AdviceReview({ advice, draft }: AdviceReviewProps) {
   const gate = sendGate(draft, advice.adviceEn, advice.editedTa);
   return (
-    <div className="space-y-4 border-l-4 border-[#FFA946] bg-[#ffffff] p-4 sm:p-5">
-      <div className="space-y-1">
-        <label htmlFor="advice-ta" className="block text-sm font-bold uppercase text-ink/75">
-          Tamil Draft (editable, drug names stay in English)
+    <div className="space-y-5 border-t border-cream/15 pt-6">
+      <div className="space-y-2">
+        <label htmlFor="advice-ta" className="block text-sm font-bold text-haze">
+          Tamil draft (you can edit it; drug names stay in English)
         </label>
         <textarea
           id="advice-ta"
+          lang="ta"
           rows={3}
           value={advice.editedTa}
           onChange={(e) => advice.setEditedTa(e.target.value)}
-          className={`w-full rounded-xl border-2 border-ink bg-white p-3 text-xl font-semibold ${FOCUS_RING}`}
+          className={`${STAGE_FIELD} font-tamil text-xl font-semibold`}
         />
       </div>
 
       <BackTranslation text={draft.back_translation_en} />
-
       <SafetyBlocker issues={draft.safety_issues} />
       <SendGateNote gate={gate} />
 
@@ -75,9 +74,9 @@ export function AdviceReview({ advice, draft }: AdviceReviewProps) {
         data-testid="send-advice-btn"
         disabled={advice.busy || !gate.canSend}
         onClick={advice.send}
-        className={`rounded-full bg-[#0041CA] px-6 py-3 text-base font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-40 ${FOCUS_RING}`}
+        className={stageButton("primary", "md")}
       >
-        Send to Patient
+        Send to patient
       </button>
     </div>
   );

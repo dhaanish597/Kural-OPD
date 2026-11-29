@@ -6,40 +6,44 @@ interface ComplaintCardProps {
   card: EncounterCard;
 }
 
+const LABEL = "text-sm font-bold text-moss";
+
 export function ComplaintCard({ card }: ComplaintCardProps) {
   const { unclear } = card;
   const duration = card.duration_days ? `${card.duration_days} days` : null;
 
   return (
-    <div className="min-w-0 space-y-5 border-t-4 border-[#FFA946] bg-[#ffffff] p-5 sm:p-7">
-      <h2 className="text-xs font-extrabold uppercase tracking-[0.15em] text-[#704000]">
-        Chief Complaint &amp; History
-      </h2>
-      <p className="break-words text-3xl font-bold leading-tight text-[#1A1A1A]">
-        <FieldValue
-          display={scalarField(card.chief_complaint_en, "chief_complaint", unclear)}
-          slot="chief_complaint"
-        />
-      </p>
-      {card.chief_complaint_ta ? (
-        <p className="text-lg font-semibold text-ink/80">{card.chief_complaint_ta}</p>
-      ) : null}
-      <div className="flex flex-wrap gap-3 text-base font-bold">
+    <article className="min-w-0 space-y-6 rounded-3xl border border-rule bg-paper p-6 sm:p-8">
+      <div className="space-y-2">
+        <h2 className={LABEL}>Chief complaint</h2>
+        <p className="break-words font-serif text-[32px] font-semibold leading-tight tracking-[-0.02em] sm:text-[36px]">
+          <FieldValue display={scalarField(card.chief_complaint_en, "chief_complaint", unclear)} slot="chief_complaint" />
+        </p>
+        {card.chief_complaint_ta ? (
+          <p lang="ta" className="font-tamil text-xl text-moss">
+            {card.chief_complaint_ta}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap gap-3">
         <FactChip label="Duration" display={scalarField(duration, "duration", unclear)} slot="duration" />
         <FactChip label="Severity" display={scalarField(card.severity, "severity", unclear)} slot="severity" />
       </div>
       {card.summary_en ? (
-        <p className="border-l-2 border-[#FFA946] bg-[#F1F0EC] p-4 text-base font-medium leading-relaxed text-ink">{card.summary_en}</p>
+        <div className="space-y-2">
+          <h3 className={LABEL}>Intake summary</h3>
+          <p className="max-w-prose text-lg leading-relaxed">{card.summary_en}</p>
+        </div>
       ) : null}
-      <div>
-        <p className="text-sm font-extrabold uppercase text-ink/70">Associated Symptoms</p>
-        <p className="mt-1 break-words text-base font-semibold">
+      <div className="space-y-2">
+        <h3 className={LABEL}>Associated symptoms</h3>
+        <p className="break-words text-lg font-semibold">
           <FieldValue
             display={listField(card.associated_symptoms_en, "associated_symptoms", unclear)}
             slot="associated_symptoms"
           />
         </p>
       </div>
-    </div>
+    </article>
   );
 }

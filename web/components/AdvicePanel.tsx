@@ -7,18 +7,19 @@ import { AdviceDraftOptions, useAdviceDraft } from "@/lib/useAdviceDraft";
 
 type AdvicePanelProps = AdviceDraftOptions;
 
+/**
+ * The doctor's reply goes back to the patient's side of Kural, so it sits on the same forest stage as
+ * the kiosk. Draft, check the back-translation, then send.
+ */
 export function AdvicePanel(props: AdvicePanelProps) {
   const advice = useAdviceDraft(props);
 
   return (
-    <section
-      aria-label="Tamil advice voice note"
-      className="space-y-5 border-t-4 border-[#0041CA] bg-[#F0D7FF] p-5 sm:p-7"
-    >
+    <section aria-labelledby="advice-title" className="space-y-6 rounded-[2rem] bg-forest p-6 text-cream sm:p-10">
       <AdviceComposer advice={advice} />
 
       {advice.error ? (
-        <p role="alert" data-testid="advice-error" className="rounded-xl border-2 border-[#B91C1C] bg-[#B91C1C]/10 p-3 text-base font-bold text-[#B91C1C]">
+        <p role="alert" data-testid="advice-error" className="rounded-2xl border-l-[6px] border-alarm bg-cream px-4 py-3 text-base font-bold text-alarm">
           {advice.error}
         </p>
       ) : null}

@@ -2,8 +2,9 @@
 
 - Landing waveform and branching paths: original inline SVG/CSS in `web/components/HomeLanding.tsx` and `HomeLanding.module.css`; no external asset license applies.
 - Interface icons: inline SVG and text drawn in existing project components.
-- Typography: browser/system serif and sans-serif fallbacks; no font files or remote font dependencies were added. Tamil glyph coverage depends on the device's fonts.
-- Existing `web/public/images/kural-voice-portrait.png` predates this work and is not used by the redesigned landing.
+- Typography: browser/system serif and sans-serif fallbacks for Latin text. Tamil uses Noto Sans Tamil and Noto Serif Tamil from Google Fonts (SIL Open Font License), loaded in `web/app/layout.tsx`.
+- The app screens reuse `landing/hills-glyph.webp` as a faint texture along the bottom of the patient stage.
+- Removed on 30 Nov 2026 because nothing referenced them: `kural-voice-portrait.png`, `landing/bridge-glyph.webp`, `landing/doctor-glyph.webp`, `landing/ribbon-glyph.webp`, `landing/waveform-glyph.webp`.
 - Screenshot fixtures: synthetic or unavailable states only. `simulated-kiosk` captures are produced by the existing mocked Playwright suite. No patient data or live audio.
 - No additional libraries added. Existing package licenses are in their respective package distributions.
 

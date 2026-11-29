@@ -32,3 +32,30 @@ export function statusLabel(status: string): string {
 export function categoryLabel(category: string): string {
   return CATEGORY_LABELS[category] ?? humanizeCode(category);
 }
+
+/** Visual weight of a queue status. Colour is never the only signal; the label always shows too. */
+export type StatusTone = "urgent" | "waiting" | "active" | "attention" | "done";
+
+const STATUS_TONES: Readonly<Record<string, StatusTone>> = {
+  RED_FLAG: "urgent",
+  AWAITING_DOCTOR: "waiting",
+  IN_PROGRESS: "active",
+  INCOMPLETE: "attention",
+  SEEN: "done",
+  ADVICE_SENT: "done",
+};
+
+/** Tone for an encounter status; unknown statuses stay visible as "active". */
+export function statusTone(status: string): StatusTone {
+  return STATUS_TONES[status] ?? "active";
+}
+
+const ROLE_LABELS: Readonly<Record<string, string>> = {
+  patient: "Patient",
+  kural: "Kural",
+};
+
+/** Speaker name for a transcript turn. */
+export function roleLabel(role: string): string {
+  return ROLE_LABELS[role] ?? humanizeCode(role);
+}

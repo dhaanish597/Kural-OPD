@@ -13,7 +13,7 @@ describe("Phase 4 Staff UI", () => {
     vi.unstubAllGlobals();
   });
 
-  it("NurseQueuePage shows Enable Sound toggle, pins red-flag row, and dismisses", async () => {
+  it("NurseQueuePage shows the red flag sound toggle, pins red-flag row, and dismisses", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce({
@@ -43,12 +43,12 @@ describe("Phase 4 Staff UI", () => {
     });
 
     const toggle = screen.getByTestId("sound-toggle");
-    expect(toggle.textContent).toContain("Enable Sound");
+    expect(toggle.textContent).toContain("Turn on red flag sound");
     await act(async () => {
       fireEvent.click(toggle);
       await Promise.resolve();
     });
-    expect(toggle.textContent).toContain("Sound ON");
+    expect(toggle.textContent).toContain("Red flag sound is on");
 
     expect(screen.getByTestId("red-flag-row-rf-1")).toBeTruthy();
     await act(async () => {

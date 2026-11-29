@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { staffButton } from "@/components/ui/buttons";
 import { FOCUS_RING } from "@/components/ui/focus";
+import { StatusPill } from "@/components/ui/StatusPill";
 import { formatTime, patientLabel } from "@/lib/format";
-import { statusLabel } from "@/lib/labels";
+import { groupQueue } from "@/lib/queueGroups";
 import type { QueueItem } from "@/lib/staffApi";
 
 interface QueueListProps {
@@ -15,16 +17,13 @@ interface RowProps {
   item: QueueItem;
 }
 
-function tokenText(item: QueueItem): string {
-  return item.token_no ? `#${item.token_no}` : "Pending";
+function Token({ item }: RowProps) {
+  if (!item.token_no) return <span className="text-base font-semibold text-moss">Pending</span>;
+  return <span className="font-serif text-[30px] font-semibold leading-none tracking-[-0.03em]">{item.token_no}</span>;
 }
 
-function StatusChip({ status }: { status: string }) {
-  return (
-    <span className="inline-block whitespace-nowrap rounded-full border border-[#bdbdb9] bg-[#F1F0EC] px-3 py-1 text-sm font-bold text-[#0041CA]">
-      {statusLabel(status)}
-    </span>
-  );
+function complaint(item: QueueItem): string {
+  return item.chief_complaint_en || "Not recorded";
 }
 
 /** Below the sm breakpoint each patient is one stacked card that links to the doctor card. */
@@ -33,17 +32,19 @@ function QueueCard({ item }: RowProps) {
     <li>
       <Link
         href={`/doctor/${item.id}`}
-        className={`block space-y-2 rounded-xl border border-[#c9c9c5] bg-white p-5 active:bg-[#F1F0EC] ${FOCUS_RING}`}
+        className={`grid grid-cols-[3.5rem_1fr] gap-x-4 gap-y-2 rounded-2xl border border-rule bg-paper p-4 active:bg-white ${FOCUS_RING}`}
       >
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="text-2xl font-black text-[#0041CA]">{tokenText(item)}</span>
-          <span className="text-base font-semibold text-ink/75">{formatTime(item.created_at)}</span>
-        </div>
-        <p className="break-words text-xl font-bold text-ink">
-          {patientLabel(item.name, item.age, "Patient")}
-        </p>
-        <p className="break-words text-lg text-ink">{item.chief_complaint_en || "In progress"}</p>
-        <StatusChip status={item.status} />
+        <span className="row-span-3 pt-1">
+          <Token item={item} />
+        </span>
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="break-words font-serif text-xl font-semibold">{patientLabel(item.name, item.age, "Patient")}</span>
+          <span className="shrink-0 text-sm font-semibold text-moss">{formatTime(item.created_at)}</span>
+        </span>
+        <span className="break-words text-lg">{complaint(item)}</span>
+        <span>
+          <StatusPill status={item.status} />
+        </span>
       </Link>
     </li>
   );
@@ -51,82 +52,103 @@ function QueueCard({ item }: RowProps) {
 
 function QueueRow({ item }: RowProps) {
   return (
-    <tr className="hover:bg-[#F1F0EC]">
-      <td className="px-5 py-4 font-black text-[#0041CA]">{tokenText(item)}</td>
-      <td className="px-5 py-4 font-bold">
+    <tr className="group border-b border-rule last:border-b-0 hover:bg-paper">
+      <td className="w-24 py-4 pl-2 pr-4 align-middle">
+        <Token item={item} />
+      </td>
+      <td className="py-4 pr-4">
         <Link
           href={`/doctor/${item.id}`}
-          className={`underline decoration-[#0041CA] underline-offset-4 ${FOCUS_RING}`}
+          className={`rounded font-serif text-xl font-semibold decoration-clay decoration-2 underline-offset-4 group-hover:underline ${FOCUS_RING}`}
         >
           {patientLabel(item.name, item.age, "Patient")}
         </Link>
       </td>
-      <td className="px-5 py-4">{item.chief_complaint_en || "In progress"}</td>
-      <td className="px-5 py-4">
-        <StatusChip status={item.status} />
+      <td className="py-4 pr-4 text-lg">{complaint(item)}</td>
+      <td className="py-4 pr-4">
+        <StatusPill status={item.status} />
       </td>
-      <td className="px-5 py-4 text-base font-semibold text-ink/75">{formatTime(item.created_at)}</td>
+      <td className="py-4 pr-2 text-right text-base font-semibold tabular-nums text-moss">{formatTime(item.created_at)}</td>
     </tr>
   );
 }
 
 function QueueTable({ rows }: { rows: QueueItem[] }) {
   return (
-    <div className="hidden overflow-x-auto rounded-xl border border-[#c9c9c5] bg-white sm:block">
-      <table className="w-full border-collapse text-left">
-        <thead>
-          <tr className="border-b-2 border-ink bg-paper text-base font-extrabold uppercase tracking-wide text-ink">
-            <th className="px-5 py-4">Token</th>
-            <th className="px-5 py-4">Patient</th>
-            <th className="px-5 py-4">Chief Complaint</th>
-            <th className="px-5 py-4">Status</th>
-            <th className="px-5 py-4">Time</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-ink/20 text-xl">
-          {rows.map((item) => (
-            <QueueRow key={item.id} item={item} />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <table className="hidden w-full border-collapse text-left sm:table">
+      <thead>
+        <tr className="border-b-2 border-pine text-sm font-bold text-moss">
+          <th scope="col" className="pb-3 pl-2">Token</th>
+          <th scope="col" className="pb-3">Patient</th>
+          <th scope="col" className="pb-3">Chief complaint</th>
+          <th scope="col" className="pb-3">Status</th>
+          <th scope="col" className="pb-3 pr-2 text-right">Arrived</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((item) => (
+          <QueueRow key={item.id} item={item} />
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function EmptyQueue() {
+  return (
+    <section aria-label="Today queue" className="rounded-3xl border border-dashed border-moss/50 px-6 py-14 text-center">
+      <h2 className="font-serif text-3xl font-semibold tracking-[-0.02em]">No one is waiting</h2>
+      <p className="mx-auto mt-3 max-w-md text-lg text-moss">
+        Patients appear here as soon as they finish speaking at the kiosk.
+      </p>
+      <Link href="/kiosk" prefetch={false} className={`${staffButton("secondary")} mt-6`}>
+        Open the patient kiosk
+      </Link>
+    </section>
+  );
+}
+
+/** Sessions still running at the kiosk: one quiet line each, below the patients who are ready. */
+function AtKioskList({ rows }: { rows: QueueItem[] }) {
+  return (
+    <section aria-labelledby="at-kiosk-title" className="rounded-2xl bg-paper/70 px-5 py-4">
+      <h2 id="at-kiosk-title" className="text-base font-bold">
+        At the kiosk now <span className="font-semibold text-moss">({rows.length})</span>
+      </h2>
+      <ul className="mt-2 divide-y divide-rule">
+        {rows.map((item) => (
+          <li key={item.id}>
+            <Link
+              href={`/doctor/${item.id}`}
+              className={`flex items-center justify-between gap-4 rounded py-2.5 text-base hover:text-clay ${FOCUS_RING}`}
+            >
+              <span className="font-semibold">{patientLabel(item.name, item.age, "Name not given yet")}</span>
+              <span className="tabular-nums text-moss">Started {formatTime(item.created_at)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
 export function QueueList({ rows, isEmpty }: QueueListProps) {
-  if (isEmpty) {
-    return (
-      <section aria-label="Today queue" className="queue-empty">
-        <div className="queue-empty-copy">
-          <p className="queue-empty-eyebrow"><span aria-hidden="true" /> LIVE QUEUE · READY</p>
-          <h2>No one is waiting right now.</h2>
-          <p>New patient intakes will appear here. Start a check-in to see Kural&apos;s voice-first handoff in action.</p>
-          <Link href="/kiosk" className="queue-empty-cta">Open patient kiosk <span aria-hidden="true">↗</span></Link>
-        </div>
-        <div className="queue-empty-visual" aria-hidden="true">
-          <div className="queue-orbit queue-orbit-one" />
-          <div className="queue-orbit queue-orbit-two" />
-          <div className="queue-voice-core">
-            <span /><span /><span /><span /><span /><span /><span />
-          </div>
-          <span className="queue-empty-caption">LISTENING STARTS HERE</span>
-        </div>
-      </section>
-    );
-  }
+  if (isEmpty) return <EmptyQueue />;
   if (rows.length === 0) return null;
+  const { ready, atKiosk } = groupQueue(rows);
   return (
-    <section aria-label="Today queue">
-      <div className="mb-4 flex items-end justify-between border-b border-[#c9c9c5] pb-3">
-        <div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#704000]">Care desk / Today</p><h2 className="mt-1 font-serif text-2xl font-bold text-[#1A1A1A]">Patient queue</h2></div>
-        <p className="text-sm font-bold text-[#4a4a4a]">{rows.length} {rows.length === 1 ? "patient" : "patients"}</p>
-      </div>
-      <QueueTable rows={rows} />
-      <ul className="space-y-3 sm:hidden">
-        {rows.map((item) => (
-          <QueueCard key={item.id} item={item} />
-        ))}
-      </ul>
-    </section>
+    <div className="space-y-8">
+      {ready.length > 0 ? (
+        <section aria-label="Today queue">
+          <QueueTable rows={ready} />
+          <ul className="space-y-3 sm:hidden">
+            {ready.map((item) => (
+              <QueueCard key={item.id} item={item} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {atKiosk.length > 0 ? <AtKioskList rows={atKiosk} /> : null}
+    </div>
   );
 }

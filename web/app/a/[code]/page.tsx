@@ -1,59 +1,72 @@
 "use client";
 
 import { useParams } from "next/navigation";
+import { VoiceRing } from "@/components/kiosk/VoiceRing";
+import { Bilingual } from "@/components/ui/Bilingual";
+import { stageButton } from "@/components/ui/buttons";
+import { StageShell } from "@/components/ui/StageShell";
 import type { PublicAdvice } from "@/lib/staffApi";
 import { useAdvicePlayer, usePublicAdvice } from "@/lib/usePublicAdvice";
 
 function NotFoundScreen() {
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center px-6 text-center">
-      <p className="text-[28px] font-bold text-ink">
-        இந்த ஆலோசனை இணைப்பு கிடைக்கல. · Advice link not found.
-      </p>
-    </main>
+    <StageShell>
+      <h1 className="text-[30px] font-bold leading-snug">
+        <Bilingual ta="இந்த ஆலோசனை இணைப்பு கிடைக்கல." en="Advice link not found." enClassName="mt-2 text-2xl font-bold text-haze" />
+      </h1>
+      <p className="max-w-md text-lg text-haze">Check the link on your slip, or ask the clinic to send the advice again.</p>
+    </StageShell>
   );
 }
 
 function LoadingScreen() {
   return (
-    <main role="status" className="mx-auto flex min-h-screen max-w-xl flex-col items-center justify-center px-6 text-center">
-      <p className="text-[28px] font-bold text-ink">தயாராகுது... · Loading advice</p>
-    </main>
+    <StageShell>
+      <div role="status" className="flex flex-col items-center gap-6">
+        <div className="relative h-40 w-40">
+          <VoiceRing state="thinking" history={[]} />
+        </div>
+        <p className="text-[28px] font-bold">
+          <Bilingual ta="தயாராகுது..." en="Loading advice" enClassName="text-xl font-semibold text-haze" />
+        </p>
+      </div>
+    </StageShell>
+  );
+}
+
+function PlayIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-7 w-7 fill-current">
+      <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
+    </svg>
   );
 }
 
 function AdviceNote({ advice }: { advice: PublicAdvice }) {
   const player = useAdvicePlayer(advice.audio_id);
   return (
-    <main
-      data-testid="public-advice-page"
-      className="mx-auto flex min-h-screen max-w-2xl flex-col px-6 pb-12 pt-7 sm:pt-10"
-    >
-      <p className="border-b border-[#c9c9c5] pb-5 text-base font-bold text-[#0041CA]">
-        குரல் OPD · டாக்டர் ஆலோசனை
+    <StageShell testId="public-advice-page">
+      <p className="text-[28px] font-bold">
+        <Bilingual ta="டாக்டர் ஆலோசனை" en="Advice from your doctor" enClassName="text-lg font-semibold text-haze" />
       </p>
 
-      <div aria-hidden="true" className="mb-8 mt-12 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-[#704000]"><span className="h-px w-12 bg-[#FFA946]" /> Voice note</div>
-
-
       {advice.audio_id ? (
-        <button
-          type="button"
-          data-testid="play-advice-btn"
-          onClick={player.play}
-          className="mb-8 flex min-h-16 w-full items-center justify-center gap-3 rounded-full bg-[#0041CA] px-6 py-5 text-xl font-bold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amberpulse focus-visible:ring-offset-4 focus-visible:ring-offset-paper active:translate-y-1 sm:w-fit"
-        >
-          <span aria-hidden="true" className="text-xl">▶</span>
-          {player.playing ? "மீண்டும் கேளுங்க · Replay" : "கேளுங்க · Play Voice Note"}
+        <button type="button" data-testid="play-advice-btn" onClick={player.play} className={stageButton("primary")}>
+          <PlayIcon />
+          {player.playing ? (
+            <Bilingual ta="மீண்டும் கேளுங்க" en="Replay" />
+          ) : (
+            <Bilingual ta="கேளுங்க" en="Play voice note" />
+          )}
         </button>
       ) : null}
 
-      <div className="w-full border-l-4 border-[#FFA946] bg-[#ffffff] p-6 sm:p-10">
-        <p lang="ta" className="break-words text-[30px] font-bold leading-[1.6] text-[#1A1A1A] sm:text-[34px]">
+      <div className="w-full max-w-2xl rounded-[2rem] bg-cream px-5 py-7 text-left text-pine sm:p-10">
+        <p lang="ta" className="break-words font-tamil-serif text-[28px] font-semibold leading-[1.6] sm:text-[34px]">
           {advice.advice_ta}
         </p>
       </div>
-    </main>
+    </StageShell>
   );
 }
 

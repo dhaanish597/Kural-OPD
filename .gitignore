@@ -25,3 +25,7 @@ eval/audio/
 
 # Local landing-page evidence and synthetic preview data
 /.landing-evidence/
+
+# Local web build and test output
+test-results/
+*.tsbuildinfo

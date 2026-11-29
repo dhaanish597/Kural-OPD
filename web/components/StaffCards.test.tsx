@@ -63,7 +63,7 @@ describe("Doctor card fields", () => {
 
     expect(screen.getByTestId("card-status").textContent).toBe("Awaiting doctor");
     expect(screen.getByTestId("unclear-associated_symptoms").textContent).toBe("unclear, ask patient");
-    expect(screen.getByTestId("unclear-associated_symptoms").className).toContain("bg-amberpulse");
+    expect(screen.getByTestId("unclear-associated_symptoms").className).toContain("bg-butter");
     expect(screen.getByText(/Severity:/).textContent).toContain("Not recorded");
     expect(screen.getByTestId("other-unclear").textContent).toContain("Sex");
   });
@@ -74,14 +74,14 @@ describe("Doctor card fields", () => {
     render(<DoctorCardPage />);
     await flush();
     const none = within(screen.getByTestId("allergies-value")).getByText("None reported");
-    expect(none.className).not.toContain("B91C1C");
+    expect(none.className).not.toContain("text-alarm");
     cleanup();
 
     stubFetchJson(makeCard({ allergies_en: ["penicillin"] }));
     render(<DoctorCardPage />);
     await flush();
     const real = within(screen.getByTestId("allergies-value")).getByText("penicillin");
-    expect(real.className).toContain("text-[#B91C1C]");
+    expect(real.className).toContain("text-alarm");
   });
 
   it("labels red-flag categories in plain words", async () => {

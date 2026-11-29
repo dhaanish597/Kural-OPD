@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { staffButton } from "@/components/ui/buttons";
+import { FOCUS_RING_ALARM } from "@/components/ui/focus";
 import { formatTime, patientLabel } from "@/lib/format";
 import type { QueueItem } from "@/lib/staffApi";
-
-const WHITE_FOCUS =
-  "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amberpulse focus-visible:ring-offset-2 focus-visible:ring-offset-[#B91C1C]";
 
 interface RedFlagAlertsProps {
   alerts: QueueItem[];
@@ -18,32 +17,31 @@ interface AlertRowProps {
 }
 
 function AlertRow({ item, onDismiss }: AlertRowProps) {
+  const href = `/doctor/${item.id}`;
   return (
     <div
       data-testid={`red-flag-row-${item.id}`}
-      className="flex flex-wrap items-center justify-between gap-4 rounded-xl border-l-8 border-[#f5c3a9] bg-[#a52222] p-5 text-white sm:p-6"
+      className="flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-alarm px-5 py-5 text-cream sm:px-7"
     >
-      <Link href={`/doctor/${item.id}`} className={`min-w-0 flex-1 basis-64 space-y-1 ${WHITE_FOCUS}`}>
-        <p className="text-sm font-extrabold uppercase tracking-wider text-white">
-          URGENT RED FLAG · {formatTime(item.created_at)}
-        </p>
-        <p className="break-words text-2xl font-extrabold sm:text-3xl">
-          {patientLabel(item.name, item.age, "Unnamed patient")} ·{" "}
+      <Link href={href} className={`min-w-0 flex-1 basis-72 rounded-lg ${FOCUS_RING_ALARM}`}>
+        <span className="flex items-center gap-2 text-base font-bold">
+          <span aria-hidden="true" className="grid h-6 w-6 place-items-center rounded-full bg-cream text-sm font-black text-alarm">
+            !
+          </span>
+          Red flag at {formatTime(item.created_at)}
+        </span>
+        <span className="mt-1 block break-words font-serif text-[28px] font-semibold leading-tight sm:text-[32px]">
+          {patientLabel(item.name, item.age, "Unnamed patient")}
+        </span>
+        <span className="mt-1 block break-words text-xl">
           {item.chief_complaint_en || "Emergency symptom reported"}
-        </p>
+        </span>
       </Link>
       <div className="flex flex-wrap items-center gap-3">
-        <Link
-          href={`/doctor/${item.id}`}
-          className={`rounded-full border-2 border-white px-5 py-2.5 text-lg font-bold text-white ${WHITE_FOCUS}`}
-        >
-          Open Card
+        <Link href={href} className={staffButton("onAlarm")}>
+          Open card
         </Link>
-        <button
-          type="button"
-          onClick={() => onDismiss(item.id)}
-          className={`rounded-full border-2 border-white bg-white px-5 py-2.5 text-lg font-extrabold text-[#B91C1C] ${WHITE_FOCUS}`}
-        >
+        <button type="button" onClick={() => onDismiss(item.id)} className={staffButton("onAlarmQuiet")}>
           Dismiss
         </button>
       </div>
@@ -51,6 +49,7 @@ function AlertRow({ item, onDismiss }: AlertRowProps) {
   );
 }
 
+/** Urgent intakes, pinned above the queue so new arrivals never push them out of view. */
 export function RedFlagAlerts({ alerts, onDismiss }: RedFlagAlertsProps) {
   if (alerts.length === 0) return null;
   return (

@@ -11,8 +11,11 @@ export const metadata: Metadata = {
 export const viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f4f3ed",
+  themeColor: "#102b24",
 };
+
+const FONTS_URL =
+  "https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700;800&family=Noto+Serif+Tamil:wght@500;600;700&display=swap";
 
 export default function RootLayout({
   children,
@@ -24,12 +27,9 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
+        <link href={FONTS_URL} rel="stylesheet" />
       </head>
-      <body className="min-h-screen bg-paper text-ink antialiased">
+      <body className="min-h-screen antialiased">
         {children}
       </body>
     </html>

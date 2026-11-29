@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { VoiceRing } from "@/components/kiosk/VoiceRing";
 import { KeyBanner } from "@/components/KeyBanner";
+import { Bilingual } from "@/components/ui/Bilingual";
+import { stageButton } from "@/components/ui/buttons";
+import { StageShell } from "@/components/ui/StageShell";
 import type { BannerState } from "@/lib/serverHealth";
 
 interface BootErrorScreenProps {
@@ -11,26 +15,21 @@ interface BootErrorScreenProps {
 
 export function BootErrorScreen({ message, onRetry }: BootErrorScreenProps) {
   return (
-    <main className="kiosk-status-shell">
-      <header className="kiosk-status-header">
-        <Link href="/" className="kiosk-status-brand" aria-label="Kural home">
-          <span className="kiosk-status-mark" aria-hidden="true"><i /><i /></span>
-          <span><strong>Kural</strong><small>VOICE FOR CARE</small></span>
-        </Link>
-        <span className="kiosk-status-tag">PATIENT CHECK-IN</span>
-      </header>
-      <section className="kiosk-status-card" aria-labelledby="kiosk-error-title">
-        <div className="kiosk-status-orbit" aria-hidden="true"><span /></div>
-        <p className="kiosk-status-eyebrow">VOICE CONNECTION</p>
-        <h1 id="kiosk-error-title">{message}</h1>
-        <p className="kiosk-status-help">Please try again in a moment, or return to the welcome page.</p>
-        <button type="button" onClick={onRetry} className="kiosk-status-retry">
-          மீண்டும் முயற்சி · Try again <span aria-hidden="true">↗</span>
+    <StageShell testId="boot-error-screen">
+      <h1 className="max-w-2xl text-balance text-[32px] font-bold leading-snug sm:text-[40px]">{message}</h1>
+      <p className="max-w-xl text-xl text-haze">
+        Kural could not start a conversation. Check the connection, then try again. If it keeps failing,
+        ask a staff member for help.
+      </p>
+      <div className="flex flex-wrap items-center justify-center gap-4">
+        <button type="button" onClick={onRetry} className={stageButton("primary")}>
+          <Bilingual ta="மீண்டும் முயற்சி" en="Try again" />
         </button>
-        <Link href="/" className="kiosk-status-home">Back to Kural home</Link>
-      </section>
-      <p className="kiosk-status-footnote">A calmer first step into care.</p>
-    </main>
+        <Link href="/" prefetch={false} className={stageButton("quiet")}>
+          Back to Kural home
+        </Link>
+      </div>
+    </StageShell>
   );
 }
 
@@ -40,10 +39,16 @@ interface StartingScreenProps {
 
 export function StartingScreen({ banner }: StartingScreenProps) {
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-4 px-6 text-center">
+    <StageShell>
       <KeyBanner state={banner} />
-      <span aria-hidden="true" className="h-14 w-14 animate-spin rounded-full border-4 border-cobalt border-t-transparent motion-reduce:animate-none" />
-      <p className="text-[28px] font-bold text-ink">குரல் தயாராகுது... · Starting Kural</p>
-    </main>
+      <div role="status" className="flex flex-col items-center gap-6">
+        <div className="relative h-48 w-48">
+          <VoiceRing state="thinking" history={[]} />
+        </div>
+        <p className="text-[30px] font-bold">
+          <Bilingual ta="குரல் தயாராகுது..." en="Starting Kural" enClassName="text-xl font-semibold text-haze" />
+        </p>
+      </div>
+    </StageShell>
   );
 }

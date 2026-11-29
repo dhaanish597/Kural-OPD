@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { staffButton } from "@/components/ui/buttons";
 import { FOCUS_RING } from "@/components/ui/focus";
 
 interface PinFormProps {
@@ -19,24 +20,25 @@ export function PinForm({ onSubmit }: PinFormProps) {
     <form
       onSubmit={handleSubmit}
       data-testid="staff-pin-form"
-      className="flex flex-wrap items-center gap-3 rounded-xl border border-[#c9c9c5] bg-white p-5"
+      className="flex flex-col gap-4 rounded-2xl border border-rule bg-paper p-6 sm:flex-row sm:items-end"
     >
-      <label htmlFor="staff-pin" className="text-lg font-bold text-ink">
-        Staff PIN required:
-      </label>
-      <input
-        id="staff-pin"
-        type="password"
-        value={pinInput}
-        onChange={(e) => setPinInput(e.target.value)}
-        className={`min-w-0 rounded-xl border-2 border-ink px-4 py-2 text-lg ${FOCUS_RING}`}
-        placeholder="Enter PIN"
-      />
-      <button
-        type="submit"
-        className={`rounded-full bg-[#0041CA] px-6 py-3 text-lg font-bold text-white ${FOCUS_RING}`}
-      >
-        Unlock
+      <div className="flex-1 space-y-2">
+        <label htmlFor="staff-pin" className="block text-lg font-bold">
+          Staff PIN
+        </label>
+        <p className="text-base text-moss">The queue shows patient details, so it needs the clinic&apos;s staff PIN.</p>
+        <input
+          id="staff-pin"
+          type="password"
+          autoComplete="off"
+          value={pinInput}
+          onChange={(e) => setPinInput(e.target.value)}
+          className={`w-full max-w-xs rounded-xl border-2 border-moss bg-white px-4 py-2.5 text-lg ${FOCUS_RING}`}
+          placeholder="Enter PIN"
+        />
+      </div>
+      <button type="submit" className={staffButton("primary")}>
+        Unlock queue
       </button>
     </form>
   );

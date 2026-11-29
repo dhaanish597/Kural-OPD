@@ -4,7 +4,10 @@ interface KeyBannerProps {
   state: BannerState;
 }
 
-/** Server-rendered missing-key banner. The state comes from fetchBannerState on the server. */
+/**
+ * Server-rendered setup banner. The state comes from fetchBannerState on the server. It is a cream
+ * card with a coral edge so it reads the same on the forest stage and on the landing's paper.
+ */
 export function KeyBanner({ state }: KeyBannerProps) {
   if (state.kind === "ok") return null;
   const detail =
@@ -15,10 +18,12 @@ export function KeyBanner({ state }: KeyBannerProps) {
     <div
       role="status"
       data-testid="key-banner"
-      className="w-full rounded-xl border-2 border-ink bg-amberpulse/40 px-5 py-4 text-ink"
+      className="w-full max-w-2xl rounded-2xl border-l-[6px] border-coral bg-cream px-5 py-4 text-left text-pine"
     >
-      <p className="text-lg font-bold">குரல் சாவிகள் அமைக்கப்படவில்லை · Voice keys not set</p>
-      <p className="mt-1 text-sm text-ink/90">{detail}</p>
+      <p className="text-lg font-bold">
+        <span lang="ta" className="font-tamil">குரல் சாவிகள் அமைக்கப்படவில்லை</span> / Voice keys not set
+      </p>
+      <p className="mt-1 text-base text-moss">{detail}</p>
     </div>
   );
 }

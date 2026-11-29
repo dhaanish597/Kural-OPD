@@ -37,7 +37,7 @@ test.describe("Staff loop on a real stack", () => {
     await expect(page).toHaveURL(/\/doctor\//);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Demo Patient 1");
     await expect(page.getByText(/fever and cough/i).first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Tamil Advice Voice Note" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Tamil advice voice note" })).toBeVisible();
     await shotBothViewports(page, "12-doctor-card");
   });
 

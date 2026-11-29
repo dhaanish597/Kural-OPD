@@ -130,3 +130,15 @@ Each entry records a choice made during the build, the alternative rejected, and
 - **Decision:** Use larger role links and supporting text, art-only hover and tap reveals, and a thin waveform that follows scroll through the page. Use the static workflow below 351 px so all advice details remain readable.
 - **Alternative rejected:** Retain the floating transcript, add more reveal controls, or squeeze the workflow into the narrow sticky view.
 - **Why:** The role links and explanatory text have clear priority while the artwork and workflow keep their motion where it fits.
+
+## 22. App screens follow the landing palette, not the plan palette
+
+- **Decision:** The kiosk, nurse queue, doctor card and advice page use the landing's forest, cream and coral palette with a serif display face, defined once as Tailwind tokens. Patient-facing screens sit on the dark forest stage; staff screens sit on cream paper. The plan's blue, orange and lavender tokens are removed.
+- **Alternative rejected:** Keep the plan palette (`#0041CA`, `#FFA946`, `#F0D7FF`) inside the app while the landing uses forest and cream.
+- **Why:** The human approved the landing as the product's look. Two unrelated palettes made the app feel like a different product the moment a visitor clicked through. Every text pairing was measured at 5.5:1 or better (table in `docs/design/DESIGN_SYSTEM.md`).
+
+## 23. Nurse queue shows kiosk sessions in their own quiet group
+
+- **Decision:** Encounters still `IN_PROGRESS` at the kiosk are listed in a compact "At the kiosk now" group below the patients who are ready for a doctor. Red flags stay pinned above both.
+- **Alternative rejected:** One list in server order, where unfinished or abandoned kiosk sessions pushed waiting patients below the fold.
+- **Why:** The nurse's first question is who needs a doctor next. Kiosk sessions stay visible and clickable, just not in the way.

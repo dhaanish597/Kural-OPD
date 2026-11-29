@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryLabel, humanizeCode, statusLabel } from "@/lib/labels";
+import { categoryLabel, humanizeCode, roleLabel, statusLabel, statusTone } from "@/lib/labels";
 
 describe("statusLabel", () => {
   it.each([
@@ -47,5 +47,33 @@ describe("humanizeCode", () => {
 
   it("keeps a single word in sentence case", () => {
     expect(humanizeCode("ALLERGIES")).toBe("Allergies");
+  });
+});
+
+describe("statusTone", () => {
+  it.each([
+    ["RED_FLAG", "urgent"],
+    ["AWAITING_DOCTOR", "waiting"],
+    ["IN_PROGRESS", "active"],
+    ["INCOMPLETE", "attention"],
+    ["SEEN", "done"],
+    ["ADVICE_SENT", "done"],
+  ] as const)("maps %s to %s", (status, tone) => {
+    expect(statusTone(status)).toBe(tone);
+  });
+
+  it("treats unknown statuses as active rather than hiding them", () => {
+    expect(statusTone("SENT_TO_LAB")).toBe("active");
+  });
+});
+
+describe("roleLabel", () => {
+  it("names the speaker of each transcript turn", () => {
+    expect(roleLabel("patient")).toBe("Patient");
+    expect(roleLabel("kural")).toBe("Kural");
+  });
+
+  it("falls back to sentence case for other roles", () => {
+    expect(roleLabel("nurse_note")).toBe("Nurse note");
   });
 });
