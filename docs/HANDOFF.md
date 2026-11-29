@@ -51,6 +51,24 @@ then the review fix and this handoff (see `git log`).
 
 ## Earlier: Sat 28 to Sun 29 Nov night
 
+## Landing readability follow-up (29 November 2026)
+
+The local `kural-landing-design` branch now has a cleaner hero, larger role links and supporting copy, a scroll-linked waveform, and a separate art reveal on the care-team bridge. The 375 px journey keeps all six animated stages and the 320 px journey uses the complete readable layout. The existing kiosk and staff destinations are available from the hero.
+
+`npm run build` passed on Node 20. `npm run test:coverage` reported 69 passed and 93.7% web library line coverage. Python 3.12 `pytest --cov=app` reported 95 passed, 2 skipped and 93% coverage. `E2E_BASE_URL=http://127.0.0.1:3210 npm run test:e2e` reported 22 passed and 1 skipped. The skipped browser check calls live providers. Docker was unavailable during this pass. The standalone Node production build serves the same preview URL with the local synthetic API.
+
+The updated preview is at `http://127.0.0.1:3210/`. Updated Playwright screenshots are in `.landing-evidence/refinement-final/`, with the workbench and care bridge captured at 375 and 1440 px. The next handoff is review of this local preview.
+
+
+## Immersive landing sandbox update (29 November 2026)
+
+Implemented and locally committed the landing transformation on `kural-landing-design` from base `75c9e48`. The work includes the full-width ASCII landscape and liquid reveal, all role entries, the reversible workflow, role and red-flag previews, and an animated close. The standalone web image serves the artwork from `public/`. Main and V0 retain their previous Git tips.
+
+Verification details, three visual passes, stable preview URL and evidence paths are in [the immersive landing review](design/IMMERSIVE_LANDING_REVIEW.md). The web build, type check, 69 web unit tests, 95 API tests, 17 Playwright tests and the separate staff PIN check passed. The Playwright suite skipped the live-provider advice loop. The preview is using synthetic records and no live provider keys. The second design attachment and physical mobile browsers remain unchecked.
+
+Next handoff step is visual review of the local preview at `http://127.0.0.1:3210` and its recording in `.landing-evidence/final/`. Git changes are local to this branch.
+
+
 Round 2 closes Mon 30 Nov 23:59 IST. Gemini built Phases 0, 1, 2, 4 and most of 6 on Sat 28 Nov
 (up to commit 9707b54). Tonight Claude verified that work on the host, ran three independent
 reviews (spec, security, clinical safety), fixed the serious findings, and pushed.
@@ -140,3 +158,11 @@ Not written yet: **hosting** (Cloud Run vs Render). `docs/PROVIDERS.md` says all
 4. Claude: summarise `docs/SIMULATED_TESTS.md`, fix top usability issues, run `scripts/eval_stt.py` on any consented self recordings.
 5. Human then Claude: hosting decision, `gcloud auth` or Render account, secrets, deploy, smoke test on mobile data, seed Neon from the host, add the daily cap for advice and sessions first.
 6. 10 live intakes, `scripts/usage_report.py` to `docs/USAGE.md`, fill README TODOs, re-run the clean-clone check against the public URL.
+
+## Isolated design branch, 29 Nov 2026
+
+Design work is in `/Users/dhaanish/Documents/kural-opd-design-sandbox` on `kural-landing-design`, based on V0 commit `6aca15e`. No push or deployment. See `docs/design/IMPLEMENTATION_STATUS.md`, `TEST_REPORT.md`, and `VISUAL_REVIEW.md` for results and explicit remaining gates. Original checkout remains on `main` at `d1c0c6f` with its prior untracked build outputs. Exact next step: run a key-free isolated Compose stack when Docker is available, review synthetic populated clinical states at the required viewports, and complete further design and accessibility/performance passes before treating the redesign as complete.
+
+## ASCII landing iteration, 29 Nov 2026
+
+The isolated `kural-landing-design` sandbox has a new warm landing and procedural interactive ASCII scene. See `docs/design/ASCII_LANDING_REVIEW.md` for research, three visual passes, test results and remaining limitations. Preview `http://127.0.0.1:3107/` was started with the API deliberately unreachable; it is not a live voice test. Production build passed; browser suite 7 passed, 4 real-stack tests skipped; Vitest 69 passed. Original checkout, backend and clinical interfaces were not modified. Do not push, merge or deploy. Next: user review of the landing and, if desired, low-end Android and live-stack checks with authorization.

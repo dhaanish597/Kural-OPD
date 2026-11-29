@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { KeyBanner } from "@/components/KeyBanner";
 import type { BannerState } from "@/lib/serverHealth";
 
@@ -10,11 +11,25 @@ interface BootErrorScreenProps {
 
 export function BootErrorScreen({ message, onRetry }: BootErrorScreenProps) {
   return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-6 px-6 text-center">
-      <p className="text-[28px] font-bold text-ink">{message}</p>
-      <button type="button" onClick={onRetry} className="rounded-full border-4 border-ink bg-cobalt px-8 py-4 text-xl font-bold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amberpulse focus-visible:ring-offset-2">
-        மீண்டும் முயற்சி · Try again
-      </button>
+    <main className="kiosk-status-shell">
+      <header className="kiosk-status-header">
+        <Link href="/" className="kiosk-status-brand" aria-label="Kural home">
+          <span className="kiosk-status-mark" aria-hidden="true"><i /><i /></span>
+          <span><strong>Kural</strong><small>VOICE FOR CARE</small></span>
+        </Link>
+        <span className="kiosk-status-tag">PATIENT CHECK-IN</span>
+      </header>
+      <section className="kiosk-status-card" aria-labelledby="kiosk-error-title">
+        <div className="kiosk-status-orbit" aria-hidden="true"><span /></div>
+        <p className="kiosk-status-eyebrow">VOICE CONNECTION</p>
+        <h1 id="kiosk-error-title">{message}</h1>
+        <p className="kiosk-status-help">Please try again in a moment, or return to the welcome page.</p>
+        <button type="button" onClick={onRetry} className="kiosk-status-retry">
+          மீண்டும் முயற்சி · Try again <span aria-hidden="true">↗</span>
+        </button>
+        <Link href="/" className="kiosk-status-home">Back to Kural home</Link>
+      </section>
+      <p className="kiosk-status-footnote">A calmer first step into care.</p>
     </main>
   );
 }

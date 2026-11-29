@@ -22,3 +22,6 @@ coverage/
 
 # Personal recordings
 eval/audio/
+
+# Local landing-page evidence and synthetic preview data
+/.landing-evidence/

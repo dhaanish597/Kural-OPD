@@ -27,28 +27,32 @@ function AdviceNote({ advice }: { advice: PublicAdvice }) {
   return (
     <main
       data-testid="public-advice-page"
-      className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center gap-8 px-6 py-12 text-center"
+      className="mx-auto flex min-h-screen max-w-2xl flex-col px-6 pb-12 pt-7 sm:pt-10"
     >
-      <p className="rounded-full border-2 border-ink bg-lavender px-4 py-1 text-base font-extrabold text-ink">
+      <p className="border-b border-[#c9c9c5] pb-5 text-base font-bold text-[#0041CA]">
         குரல் OPD · டாக்டர் ஆலோசனை
       </p>
 
-      <div className="w-full rounded-3xl border-4 border-ink bg-white p-6 shadow-[0_8px_0_#1A1A1A] sm:p-8">
-        <p lang="ta" className="break-words text-[30px] font-bold leading-[1.45] text-ink sm:text-[34px]">
-          {advice.advice_ta}
-        </p>
-      </div>
+      <div aria-hidden="true" className="mb-8 mt-12 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.18em] text-[#704000]"><span className="h-px w-12 bg-[#FFA946]" /> Voice note</div>
+
 
       {advice.audio_id ? (
         <button
           type="button"
           data-testid="play-advice-btn"
           onClick={player.play}
-          className="rounded-full border-4 border-ink bg-cobalt px-10 py-5 text-2xl font-extrabold text-white shadow-[0_8px_0_#1A1A1A] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amberpulse focus-visible:ring-offset-4 focus-visible:ring-offset-paper active:translate-y-1"
+          className="mb-8 flex min-h-16 w-full items-center justify-center gap-3 rounded-full bg-[#0041CA] px-6 py-5 text-xl font-bold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amberpulse focus-visible:ring-offset-4 focus-visible:ring-offset-paper active:translate-y-1 sm:w-fit"
         >
+          <span aria-hidden="true" className="text-xl">▶</span>
           {player.playing ? "மீண்டும் கேளுங்க · Replay" : "கேளுங்க · Play Voice Note"}
         </button>
       ) : null}
+
+      <div className="w-full border-l-4 border-[#FFA946] bg-[#ffffff] p-6 sm:p-10">
+        <p lang="ta" className="break-words text-[30px] font-bold leading-[1.6] text-[#1A1A1A] sm:text-[34px]">
+          {advice.advice_ta}
+        </p>
+      </div>
     </main>
   );
 }

@@ -23,9 +23,9 @@ function micVisualState(missingKeys: boolean, recorder: RecorderState, speaking:
 function IntakeHeader({ reply }: { reply: SessionReply }) {
   const missingKeys = reply.providers_missing.length > 0;
   return (
-    <header className="flex w-full flex-col items-center gap-4">
+    <header className="flex w-full flex-col items-center gap-5 border-b border-ink/15 pb-5">
       <div className="flex items-center gap-3">
-        <span className="h-3.5 w-3.5 rounded-full bg-cobalt" aria-hidden="true" />
+        <span className="h-3.5 w-3.5 rounded-full bg-cobalt ring-4 ring-cobalt/10" aria-hidden="true" />
         <span className="text-xl font-extrabold tracking-tight text-ink">குரல் OPD</span>
       </div>
 
@@ -51,7 +51,7 @@ export function IntakeScreen({ reply, kiosk }: IntakeScreenProps) {
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-between gap-8 px-6 py-8 sm:py-12">
       <IntakeHeader reply={reply} />
 
-      <div className="flex w-full flex-1 flex-col items-center justify-center gap-6">
+      <div className="flex w-full flex-1 flex-col items-center justify-center gap-8 py-6">
         <Captions text={reply.reply.text} heardText={reply.heard_text} lang={reply.reply.lang} />
         <KioskAlerts
           needsAudioTap={kiosk.needsAudioTap}

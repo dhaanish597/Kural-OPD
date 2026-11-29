@@ -21,10 +21,10 @@ function AlertRow({ item, onDismiss }: AlertRowProps) {
   return (
     <div
       data-testid={`red-flag-row-${item.id}`}
-      className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-4 border-ink bg-[#B91C1C] p-5 text-white shadow-[0_6px_0_#1A1A1A] sm:p-6"
+      className="flex flex-wrap items-center justify-between gap-4 rounded-xl border-l-8 border-[#f5c3a9] bg-[#a52222] p-5 text-white sm:p-6"
     >
       <Link href={`/doctor/${item.id}`} className={`min-w-0 flex-1 basis-64 space-y-1 ${WHITE_FOCUS}`}>
-        <p className="text-sm font-extrabold uppercase tracking-wider text-amberpulse">
+        <p className="text-sm font-extrabold uppercase tracking-wider text-white">
           URGENT RED FLAG · {formatTime(item.created_at)}
         </p>
         <p className="break-words text-2xl font-extrabold sm:text-3xl">

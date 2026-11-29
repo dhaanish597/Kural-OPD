@@ -17,19 +17,19 @@ export default function NurseQueuePage() {
   const regularRows = items.filter((item) => !isActiveAlert(item));
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <main className="staff-page mx-auto min-h-screen max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <NurseHeader soundOn={soundOn} onToggleSound={() => void toggleSound()} />
 
       {needsPin ? <PinForm onSubmit={savePin} /> : null}
 
       {error ? (
-        <p role="alert" className="rounded-xl border-2 border-ink bg-amberpulse/40 px-4 py-3 text-lg font-bold">
+        <p role="alert" className="staff-error">
           {error}
         </p>
       ) : null}
 
       <RedFlagAlerts alerts={pinnedAlerts} onDismiss={(id) => void dismiss(id)} />
-      <QueueList rows={regularRows} isEmpty={items.length === 0} />
+      <QueueList rows={regularRows} isEmpty={items.length === 0 && !error} />
     </main>
   );
 }

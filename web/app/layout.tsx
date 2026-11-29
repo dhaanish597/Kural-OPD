@@ -2,9 +2,16 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Kural OPD | Tamil Voice Intake",
+  title: "Kural | Care begins when every voice is heard",
   description:
-    "Voice-first Tamil and Tanglish outpatient intake so the doctor hears the patient before the consult.",
+    "A voice-first OPD intake for Tamil Nadu. Patients share their story in Tamil or Tanglish, confirm what was heard, and give care teams a clearer place to begin.",
+  applicationName: "Kural OPD",
+};
+
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#f4f3ed",
 };
 
 export default function RootLayout({
@@ -13,7 +20,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ta">
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="min-h-screen bg-paper text-ink antialiased">
         {children}
       </body>

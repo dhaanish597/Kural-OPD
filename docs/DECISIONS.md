@@ -103,3 +103,30 @@ Each entry records a choice made during the build, the alternative rejected, and
 - **Decision:** (a) The per-turn LLM order is Groq `openai/gpt-oss-20b` with `reasoning_effort=low` first, Gemini `gemini-3.5-flash-lite` as fallback (`LLM_PRIMARY`, `GROQ_REASONING_EFFORT`). (b) An HTTP 429 moves straight to the fallback instead of retrying the same provider. (c) A plain yes/no at consent or read-back ("சரி", "ஆமா", "இல்ல", "ok") is decided in code with no LLM call (`app/domain/quick_reply.py`). (d) The kiosk sends the answer after 1.1 s of quiet instead of the plan's 1.5 s.
 - **Alternative rejected:** Gemini first (the plan default); streaming STT/TTS over websockets (too large a rebuild before the deadline).
 - **Why:** In the Sun 29 Nov live test one complaint turn took 14 s: the first Gemini call failed and the retry took 9.4 s. On the same extraction prompt (5 calls each, Sun 29 Nov): Gemini median 4.1 s (3.2 to 8.0 s), Groq default 0.85 s, Groq low effort 0.66 s with the correct output. Groq's free tier allows 8,000 tokens per minute (about 6 extraction calls), so heavy traffic falls back to Gemini: slower, but it still answers. Full 12-turn intake, same recorded answers, in-process with real providers (Sun 29 Nov): Groq first median 1.24 s, mean 1.57 s, slowest 2.93 s per turn; Gemini first median 3.20 s, mean 5.06 s, slowest 12.94 s. Extraction eval with Groq low effort: 31/31. Yes/no needs no model. 1.1 s still lets a speaker pause between phrases; lower risks cutting older patients off.
+
+## 18. Design sandbox: the listening line
+
+- **Decision:** Use an editorial listening-line motif that turns a waveform into structured paths, with the plan's palette and code-native SVG/CSS.
+- **Alternative rejected:** Decorative 3D objects and a new animation library.
+- **Why:** The line communicates the actual voice-to-handoff journey while keeping the interface lightweight and legible on low-cost devices. The workflow example is explicitly illustrative.
+
+## 19. Design sandbox: responsive ASCII voice landscape
+
+- **Decision:** Render a procedural character landscape with Canvas 2D and keep narrative and controls as normal HTML.
+- **Alternative rejected:** Add a WebGL animation library or use a static generated image.
+- **Why:** Character-level pointer and scroll responses support the visual brief while allowing a lighter mobile grid, reduced-motion fallback, offscreen pause and accessible text without new dependencies.
+
+## 20. Immersive landing in the design sandbox
+
+- **Decision:** Sample the supplied panorama and Studio layers into responsive WebP artwork, then animate the liquid reveal and speech detail in a visibility-aware Canvas 2D layer.
+- **Alternative rejected:** Depend on a WebGL scene or a purchased reveal component for the entire hero.
+- **Why:** The supplied composition carries the cultural detail and stays available before JavaScript starts. Canvas adds the pointer interaction while keeping static rendering and motion pause available.
+- **Decision:** Use native sticky scrolling, 18 reversible beats and named work cursors anchored to actual fields. The Doctor link enters the existing staff queue and selects an encounter there.
+- **Alternative rejected:** Add an animation dependency, invent a doctor directory or convert the fictional example into a second request path.
+- **Why:** The page demonstrates the real sequence, uses existing authentication, and gives reduced-motion visitors a readable equivalent.
+
+## 21. Landing readability follow-up
+
+- **Decision:** Use larger role links and supporting text, art-only hover and tap reveals, and a thin waveform that follows scroll through the page. Use the static workflow below 351 px so all advice details remain readable.
+- **Alternative rejected:** Retain the floating transcript, add more reveal controls, or squeeze the workflow into the narrow sticky view.
+- **Why:** The role links and explanatory text have clear priority while the artwork and workflow keep their motion where it fits.

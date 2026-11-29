@@ -25,7 +25,7 @@ export function AdviceComposer({ advice }: AdviceComposerProps) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-extrabold text-ink">Tamil Advice Voice Note</h2>
+        <h2 className="font-serif text-2xl font-bold text-[#1A1A1A]">Tamil Advice Voice Note</h2>
         <DictateButton advice={advice} />
       </div>
       {advice.micDenied ? (
@@ -44,13 +44,13 @@ export function AdviceComposer({ advice }: AdviceComposerProps) {
           value={advice.adviceEn}
           onChange={(e) => advice.setAdviceEn(e.target.value)}
           placeholder="e.g. Paracetamol 650 thrice daily after food for 3 days. Drink plenty of water."
-          className={`w-full rounded-xl border-2 border-ink p-3 text-lg ${FOCUS_RING}`}
+          className={`w-full rounded-md border border-[#777777] bg-white p-4 text-lg ${FOCUS_RING}`}
         />
         <button
           type="button"
           disabled={advice.busy || !advice.adviceEn.trim()}
           onClick={advice.draftText}
-          className={`rounded-full border-2 border-ink bg-cobalt px-6 py-2.5 text-base font-bold text-white disabled:opacity-50 ${FOCUS_RING}`}
+          className={`rounded-full bg-[#0041CA] px-6 py-3 text-base font-bold text-white disabled:opacity-50 ${FOCUS_RING}`}
         >
           {advice.busy ? "Working..." : "Draft Tamil & Back-Translation"}
         </button>

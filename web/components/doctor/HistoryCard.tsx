@@ -41,8 +41,8 @@ function OtherUnclear({ slots }: { slots: string[] }) {
 export function HistoryCard({ card }: HistoryCardProps) {
   const { unclear } = card;
   return (
-    <div className="min-w-0 space-y-4 rounded-2xl border-2 border-ink bg-white p-5 sm:p-6">
-      <h2 className="text-sm font-extrabold uppercase tracking-wider text-cobalt">
+    <div className="min-w-0 space-y-5 border-t-4 border-[#0041CA] bg-[#ffffff] p-5 sm:p-7">
+      <h2 className="text-xs font-extrabold uppercase tracking-[0.15em] text-[#0041CA]">
         Medications, Allergies &amp; Conditions
       </h2>
       <div>

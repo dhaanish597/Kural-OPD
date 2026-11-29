@@ -11,11 +11,11 @@ export function ComplaintCard({ card }: ComplaintCardProps) {
   const duration = card.duration_days ? `${card.duration_days} days` : null;
 
   return (
-    <div className="min-w-0 space-y-4 rounded-2xl border-2 border-ink bg-white p-5 sm:p-6">
-      <h2 className="text-sm font-extrabold uppercase tracking-wider text-cobalt">
+    <div className="min-w-0 space-y-5 border-t-4 border-[#FFA946] bg-[#ffffff] p-5 sm:p-7">
+      <h2 className="text-xs font-extrabold uppercase tracking-[0.15em] text-[#704000]">
         Chief Complaint &amp; History
       </h2>
-      <p className="break-words text-2xl font-extrabold text-ink">
+      <p className="break-words text-3xl font-bold leading-tight text-[#1A1A1A]">
         <FieldValue
           display={scalarField(card.chief_complaint_en, "chief_complaint", unclear)}
           slot="chief_complaint"
@@ -29,7 +29,7 @@ export function ComplaintCard({ card }: ComplaintCardProps) {
         <FactChip label="Severity" display={scalarField(card.severity, "severity", unclear)} slot="severity" />
       </div>
       {card.summary_en ? (
-        <p className="rounded-xl bg-paper p-3 text-base font-medium text-ink">{card.summary_en}</p>
+        <p className="border-l-2 border-[#FFA946] bg-[#F1F0EC] p-4 text-base font-medium leading-relaxed text-ink">{card.summary_en}</p>
       ) : null}
       <div>
         <p className="text-sm font-extrabold uppercase text-ink/70">Associated Symptoms</p>

@@ -7,15 +7,27 @@ import { shotBothViewports } from "./shots";
 test.skip(!process.env.E2E_BASE_URL, "needs a running stack: set E2E_BASE_URL");
 
 test.describe("Staff loop on a real stack", () => {
-  test("landing shows three screens and the key banner when keys are missing", async ({ page }) => {
+  test("landing presents three role entries and the missing-keys banner", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Kural OPD");
-    await expect(page.getByRole("link", { name: /Kiosk/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Care begins with your voice");
+    const roles = page.getByRole("navigation", { name: "Choose your role" });
+    for (const name of ["Patient / Kiosk", "Nurse", "Doctor"]) {
+      await expect(roles.getByRole("link", { name, exact: true })).toBeInViewport();
+    }
+    await expect(page.getByTestId("key-banner")).toBeVisible();
     await shotBothViewports(page, "10-landing");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await roles.getByRole("link", { name: "Nurse", exact: true }).click();
+    await expect(page).toHaveURL(/\/nurse$/);
+    await page.goto("/");
+    await roles.getByRole("link", { name: "Patient / Kiosk", exact: true }).click();
+    await expect(page).toHaveURL(/\/kiosk$/);
   });
 
-  test("nurse queue pins the red flag on top and opens the doctor card", async ({ page }) => {
-    await page.goto("/nurse");
+  test("Doctor entry opens the queue, pins the red flag and opens the selected doctor card", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("navigation", { name: "Choose your role" }).getByRole("link", { name: "Doctor", exact: true }).click();
+    await expect(page).toHaveURL(/\/nurse$/);
     const redFlag = page.getByText(/Demo Red Flag/).first();
     await expect(redFlag).toBeVisible();
     await expect(page.getByText(/Demo Patient 1/).first()).toBeVisible();
