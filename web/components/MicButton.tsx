@@ -43,7 +43,7 @@ const LABELS: Record<MicVisualState, { ta: string; en: string; aria: string }> =
 
 /** Coral is the patient's colour: the button is coral when it is their turn to speak. */
 const DISC: Record<MicVisualState, string> = {
-  idle: "bg-coral text-forest shadow-[0_18px_60px_-12px_rgba(239,185,152,0.55)] hover:bg-[#f5cbae]",
+  idle: "bg-coral text-forest shadow-glow hover:bg-coral-light",
   recording: "bg-cream text-forest",
   thinking: "cursor-wait bg-pine text-haze",
   speaking: "bg-cream/90 text-forest",
@@ -106,7 +106,7 @@ export function MicButton({ visualState, level, disabled, onPress }: MicButtonPr
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="relative grid h-[300px] w-[300px] place-items-center sm:h-[340px] sm:w-[340px]">
+      <div className="relative grid h-[260px] w-[260px] place-items-center sm:h-[340px] sm:w-[340px]">
         <VoiceRing state={visualState} history={history} />
         <button
           type="button"
@@ -115,7 +115,7 @@ export function MicButton({ visualState, level, disabled, onPress }: MicButtonPr
           disabled={disabled || visualState === "thinking"}
           aria-label={label.aria}
           onClick={onPress}
-          className={`relative z-10 grid h-44 w-44 place-items-center rounded-full transition-[transform,background-color] duration-150 active:scale-95 motion-reduce:transition-none sm:h-52 sm:w-52 ${DISC[visualState]} ${FOCUS_RING_STAGE}`}
+          className={`relative z-10 grid h-40 w-40 place-items-center rounded-full transition-[transform,background-color] duration-150 active:scale-95 motion-reduce:transition-none sm:h-52 sm:w-52 ${DISC[visualState]} ${FOCUS_RING_STAGE}`}
         >
           <MicIcon visualState={visualState} />
         </button>

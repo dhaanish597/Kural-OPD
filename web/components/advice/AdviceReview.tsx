@@ -1,7 +1,7 @@
 "use client";
 
-import { STAGE_FIELD } from "@/components/advice/AdviceComposer";
 import { stageButton } from "@/components/ui/buttons";
+import { STAGE_FIELD } from "@/components/ui/fields";
 import { SendGate, sendGate } from "@/lib/adviceGate";
 import type { AdviceDraft } from "@/lib/staffApi";
 import type { AdviceDraftState } from "@/lib/useAdviceDraft";

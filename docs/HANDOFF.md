@@ -1,6 +1,34 @@
-# Handoff (updated by Claude Code, Sun 29 Nov 2026)
+# Handoff (updated by Claude Code, Mon 30 Nov 2026)
 
-## 0. Sun 29 Nov session (newest first)
+## 0a. Mon 30 Nov: design merge and app-screen redesign (branch `design/app-screens`)
+
+- **Where the Codex design was:** worktree `../kural-opd-design-sandbox`, branch `kural-landing-design`
+  (6 commits plus uncommitted VoiceRibbon work). Its preview on 127.0.0.1:3210 runs its own API (3211, no
+  keys) and Postgres (3212, demo data). The sandbox itself was not modified.
+- **Commits:** 66fb9f2 merge of the design branch (DECISIONS conflict resolved by keeping both sides, design
+  entries renumbered 18-21); e2a460c the sandbox's uncommitted landing files; then the redesign commit and
+  the review-fix commit on top (see `git log`).
+- **What changed:** landing kept as-is. App screens (kiosk, nurse queue, doctor card, advice composer,
+  public advice page) rebuilt on shared tokens in `web/tailwind.config.ts` and primitives in
+  `web/components/ui/`. Patient screens on the forest stage, staff screens on cream paper (DECISIONS 22).
+  Kiosk mic ring draws the real mic level (`lib/levelHistory.ts`). Nurse queue lists kiosk sessions in a quiet
+  group below waiting patients (`lib/queueGroups.ts`, DECISIONS 23). Brand mark on patient screens is not a
+  link, so a tap cannot abandon an intake. Removed ~330 lines of dead V0 CSS and 5 unreferenced images.
+- **Reviews:** fresh spec reviewer and fresh React quality reviewer. No critical or high findings. Fixed:
+  kiosk brand link, waiting count excluding red flags, hardcoded hex, disabled-opacity ordering, float keys,
+  reduced motion on the ring fade, Bilingual accessible-name spacing, missing kiosk h1, row headers.
+- **Gates (real output):** `tsc --noEmit` clean; vitest 91 passed; coverage 93.96% statements (all files);
+  `next build` succeeded; Playwright `kiosk.spec.ts` + `landing-interaction.spec.ts`: 21 passed
+  (22.1 s) after the review fixes.
+- **Checked in a browser at 375 and 1440 px:** kiosk idle, intake, recording, thinking, done, red flag,
+  handoff, missing keys (mocked replies); nurse queue (sandbox demo data); doctor card and advice review
+  (mocked card and draft); public advice page and not-found. Landing compared with the original preview:
+  identical apart from the taller key banner.
+- **Not tested:** a real voice turn with keys (the sandbox API has none), real audio playback on the
+  advice page, a physical kiosk or phone, Lighthouse.
+- **Next step:** human reviews the screens, then merges `design/app-screens` into `main` and pushes.
+
+## 0. Sun 29 Nov session
 
 ### Afternoon: human's live test, name repeat and speed
 

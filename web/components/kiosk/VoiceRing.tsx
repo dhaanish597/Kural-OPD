@@ -1,5 +1,3 @@
-"use client";
-
 import { RING_SAMPLES } from "@/lib/levelHistory";
 import type { MicVisualState } from "@/components/MicButton";
 
@@ -69,7 +67,7 @@ export function VoiceRing({ state, history }: VoiceRingProps) {
           const cos = -Math.cos(angle);
           return (
             <line
-              key={angle}
+              key={k}
               x1={px(CENTER + sin * INNER_RADIUS)}
               y1={px(CENTER + cos * INNER_RADIUS)}
               x2={px(CENTER + sin * (INNER_RADIUS + length))}
@@ -77,7 +75,7 @@ export function VoiceRing({ state, history }: VoiceRingProps) {
               strokeWidth={4}
               strokeLinecap="round"
               opacity={px(barOpacity(state, k))}
-              className={`${STROKE[state]} transition-[stroke] duration-200`}
+              className={`${STROKE[state]} transition-[stroke] duration-200 motion-reduce:transition-none`}
             />
           );
         })}

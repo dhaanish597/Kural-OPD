@@ -24,7 +24,7 @@ export function useLevelHistory(level: number, active: boolean): readonly number
   const [history, setHistory] = useState<number[]>([]);
   useEffect(() => {
     if (!active) {
-      setHistory([]);
+      setHistory((current) => (current.length === 0 ? current : []));
       return;
     }
     setHistory((current) => pushLevel(current, level));

@@ -59,7 +59,7 @@ export function DoneScreen({ reply, onReset }: TerminalProps) {
           {token}
         </p>
       </div>
-      <Captions text={reply.reply.text} heardText={reply.heard_text} lang={reply.reply.lang} />
+      <Captions text={reply.reply.text} heardText={reply.heard_text} lang={reply.reply.lang} asHeading />
       <NewPatientButton onReset={onReset} variant="quiet" />
     </StageShell>
   );
@@ -68,7 +68,7 @@ export function DoneScreen({ reply, onReset }: TerminalProps) {
 export function HandoffScreen({ reply, onReset }: TerminalProps) {
   return (
     <StageShell testId="handoff-screen">
-      <Captions text={reply.reply.text} heardText={reply.heard_text} lang={reply.reply.lang} />
+      <Captions text={reply.reply.text} heardText={reply.heard_text} lang={reply.reply.lang} asHeading />
       <NewPatientButton onReset={onReset} variant="quiet" />
     </StageShell>
   );

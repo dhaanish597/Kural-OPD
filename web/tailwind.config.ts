@@ -20,7 +20,7 @@ const config: Config = {
         cream: "#f6efdd", // page paper; primary text on the stage
         paper: "#fbf7ee", // raised paper surfaces
         rule: "#ddd5c0", // hairlines and dividers (decorative only)
-        coral: "#efb998", // the one action colour on the stage
+        coral: { DEFAULT: "#efb998", light: "#f5cbae" }, // the one action colour on the stage; light = hover
         clay: "#9b4527", // coral's text-safe partner on paper
         butter: "#f4d88c", // "unclear, ask the patient" marker
         alarm: "#b3261e", // red flags only, always paired with words
@@ -30,6 +30,9 @@ const config: Config = {
         serif: ['"Iowan Old Style"', '"Palatino Linotype"', '"Book Antiqua"', "Georgia", "serif"],
         tamil: ['"Noto Sans Tamil"', "Arial", "sans-serif"],
         "tamil-serif": ['"Noto Serif Tamil"', '"Noto Sans Tamil"', "Georgia", "serif"],
+      },
+      boxShadow: {
+        glow: "0 18px 60px -12px rgb(239 185 152 / 0.55)", // coral halo under the idle mic
       },
       keyframes: {
         "ring-sweep": { to: { transform: "rotate(360deg)" } },

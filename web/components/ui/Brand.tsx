@@ -5,8 +5,8 @@ export type Surface = "stage" | "paper";
 
 interface BrandProps {
   surface: Surface;
-  /** Where the mark links to; patients go home, staff go back to the queue. */
-  href?: string;
+  /** Where the mark links to; `null` renders a plain, non-interactive mark. */
+  href?: string | null;
   /** Optional second part of the lockup, for example "Care desk". */
   section?: string;
 }
@@ -16,16 +16,10 @@ const TONES: Record<Surface, { mark: string; text: string; focus: string; divide
   paper: { mark: "bg-pine text-cream", text: "text-pine", focus: FOCUS_RING, divider: "text-moss" },
 };
 
-/** The Kural lockup used across the app: the Tamil "கு" mark and the serif wordmark. */
-export function Brand({ surface, href = "/", section }: BrandProps) {
+function Lockup({ surface, section }: Pick<BrandProps, "surface" | "section">) {
   const tone = TONES[surface];
   return (
-    <Link
-      href={href}
-      prefetch={false}
-      aria-label={section ? `Kural OPD, ${section}` : "Kural OPD home"}
-      className={`inline-flex shrink-0 items-center gap-2.5 rounded-full ${tone.text} ${tone.focus}`}
-    >
+    <>
       <span
         aria-hidden="true"
         lang="ta"
@@ -42,6 +36,32 @@ export function Brand({ surface, href = "/", section }: BrandProps) {
           <span className="text-base font-bold">{section}</span>
         </>
       ) : null}
+    </>
+  );
+}
+
+/**
+ * The Kural lockup used across the app: the Tamil "கு" mark and the serif wordmark. Pass
+ * `href={null}` on patient screens so a stray tap cannot leave an intake in progress.
+ */
+export function Brand({ surface, href = "/", section }: BrandProps) {
+  const tone = TONES[surface];
+  const layout = `inline-flex shrink-0 items-center gap-2.5 rounded-full ${tone.text}`;
+  if (href === null) {
+    return (
+      <span className={layout}>
+        <Lockup surface={surface} section={section} />
+      </span>
+    );
+  }
+  return (
+    <Link
+      href={href}
+      prefetch={false}
+      aria-label={section ? `Kural OPD, ${section}` : "Kural OPD home"}
+      className={`${layout} ${tone.focus}`}
+    >
+      <Lockup surface={surface} section={section} />
     </Link>
   );
 }

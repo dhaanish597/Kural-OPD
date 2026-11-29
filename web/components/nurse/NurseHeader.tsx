@@ -1,6 +1,7 @@
 "use client";
 
 import { staffButton } from "@/components/ui/buttons";
+import { statusTone, type StatusTone } from "@/lib/labels";
 import type { QueueItem } from "@/lib/staffApi";
 
 interface SoundToggleProps {
@@ -33,8 +34,11 @@ export function SoundToggle({ soundOn, onToggleSound }: SoundToggleProps) {
   );
 }
 
+/** Everyone who has finished at the kiosk and still needs the care team, red flags included. */
+const NEEDS_DOCTOR: ReadonlySet<StatusTone> = new Set(["urgent", "waiting", "attention"]);
+
 function countLine(items: QueueItem[]): string {
-  const waiting = items.filter((item) => item.status === "AWAITING_DOCTOR").length;
+  const waiting = items.filter((item) => NEEDS_DOCTOR.has(statusTone(item.status))).length;
   const speaking = items.filter((item) => item.status === "IN_PROGRESS").length;
   const parts = [`${waiting} waiting for a doctor`];
   if (speaking > 0) parts.push(`${speaking} still speaking at the kiosk`);

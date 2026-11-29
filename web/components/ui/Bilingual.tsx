@@ -14,7 +14,7 @@ export function Bilingual({ ta, en, enClassName = "text-[0.62em] font-semibold o
     <span className="flex flex-col items-center leading-tight">
       <span lang="ta" className="font-tamil">
         {ta}
-      </span>
+      </span>{" "}
       <span className={enClassName}>{en}</span>
     </span>
   );

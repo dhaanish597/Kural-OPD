@@ -51,7 +51,7 @@ export function IntakeScreen({ reply, kiosk }: IntakeScreenProps) {
     <StageShell aside={progress} align="spread">
       {missing.length > 0 ? <MissingKeysNote missing={missing} /> : null}
       <div className="flex w-full flex-1 flex-col items-center justify-center gap-6">
-        <Captions text={reply.reply.text} heardText={reply.heard_text} lang={reply.reply.lang} />
+        <Captions text={reply.reply.text} heardText={reply.heard_text} lang={reply.reply.lang} asHeading />
         <KioskAlerts
           needsAudioTap={kiosk.needsAudioTap}
           onUnlockAudio={kiosk.unlockAudio}

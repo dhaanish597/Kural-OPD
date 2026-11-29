@@ -1,5 +1,22 @@
+import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { pushLevel, RING_SAMPLES } from "@/lib/levelHistory";
+import { pushLevel, RING_SAMPLES, useLevelHistory } from "@/lib/levelHistory";
+
+describe("useLevelHistory", () => {
+  it("records levels only while active and clears when recording stops", () => {
+    const { result, rerender } = renderHook(({ level, active }) => useLevelHistory(level, active), {
+      initialProps: { level: 0.2, active: false },
+    });
+    expect(result.current).toEqual([]);
+
+    rerender({ level: 0.4, active: true });
+    rerender({ level: 0.7, active: true });
+    expect(result.current).toEqual([0.4, 0.7]);
+
+    rerender({ level: 0.7, active: false });
+    expect(result.current).toEqual([]);
+  });
+});
 
 describe("pushLevel", () => {
   it("appends the newest level at the end without changing the input", () => {

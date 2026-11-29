@@ -36,7 +36,7 @@ export function StageShell({ children, aside, tone = "forest", testId, align = "
         />
       ) : null}
       <header className="flex flex-wrap items-center justify-between gap-4 px-5 pt-5 sm:px-10 sm:pt-7">
-        <Brand surface="stage" />
+        <Brand surface="stage" href={null} />
         {aside}
       </header>
       <div className={`mx-auto flex w-full max-w-4xl flex-1 flex-col items-center gap-8 px-5 py-8 text-center sm:px-10 ${layout}`}>

@@ -44,11 +44,13 @@ describe("Phase 4 Staff UI", () => {
 
     const toggle = screen.getByTestId("sound-toggle");
     expect(toggle.textContent).toContain("Turn on red flag sound");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
     await act(async () => {
       fireEvent.click(toggle);
       await Promise.resolve();
     });
     expect(toggle.textContent).toContain("Red flag sound is on");
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
 
     expect(screen.getByTestId("red-flag-row-rf-1")).toBeTruthy();
     await act(async () => {

@@ -32,7 +32,7 @@ function QueueCard({ item }: RowProps) {
     <li>
       <Link
         href={`/doctor/${item.id}`}
-        className={`grid grid-cols-[3.5rem_1fr] gap-x-4 gap-y-2 rounded-2xl border border-rule bg-paper p-4 active:bg-white ${FOCUS_RING}`}
+        className={`grid grid-cols-[minmax(3.5rem,auto)_1fr] gap-x-4 gap-y-2 rounded-2xl border border-rule bg-paper p-4 active:bg-white ${FOCUS_RING}`}
       >
         <span className="row-span-3 pt-1">
           <Token item={item} />
@@ -53,9 +53,9 @@ function QueueCard({ item }: RowProps) {
 function QueueRow({ item }: RowProps) {
   return (
     <tr className="group border-b border-rule last:border-b-0 hover:bg-paper">
-      <td className="w-24 py-4 pl-2 pr-4 align-middle">
+      <th scope="row" className="w-24 py-4 pl-2 pr-4 text-left align-middle font-normal">
         <Token item={item} />
-      </td>
+      </th>
       <td className="py-4 pr-4">
         <Link
           href={`/doctor/${item.id}`}
