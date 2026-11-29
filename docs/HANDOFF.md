@@ -1,4 +1,37 @@
-# Handoff (written by Claude Code, Sun 29 Nov 2026, about 01:30 IST)
+# Handoff (updated by Claude Code, Sun 29 Nov 2026)
+
+## 0. Sun 29 Nov session (newest first)
+
+Commits: bb90fcf (simulated tests replace Phase 3), ca1138a (daily caps), cc2d0b8 (kiosk retry fix),
+then the review fix and this handoff (see `git log`).
+
+- **Phase 3 dropped (human's decision).** No clinic session. Simulated tests only, logged in
+  `docs/SIMULATED_TESTS.md` (blank until the human fills it). DECISIONS 16. README no longer
+  promises field quotes. Never invent field notes.
+- **Audio "middle words missing" report: not reproduced.** Live consent clip from the API
+  (bulbul:v3, priya, 22050 Hz): 9.74 s, longest silence 0.66 s, loudness steady in 250 ms windows.
+  Sarvam STT round trip of that clip returned every word of the template. Playing the same data URL
+  in the built-in Chromium: 9.81 s wall time, no `waiting`/`stalled`/`pause` events. One page load
+  creates one session (no double greeting). Next: get the human's browser, output device
+  (Bluetooth?), which sentence, and whether Wispr Flow was active; reproduce on their setup.
+- **Daily caps (open issue 2, fixed):** `DAILY_SESSION_LIMIT=300` on POST /api/sessions,
+  `DAILY_PROVIDER_CALL_LIMIT=2500` (usage_events per IST day) on advice draft and send. Both 429.
+- **Kiosk retry (open issue 4, fixed):** each recording carries `turn_id`; a retry with the same id
+  awaits or replays the first result (kept 120 s) instead of 409 or answering the next question.
+- **Review of the two fixes (fresh reviewer):** one real bug, fixed in the next commit: a failed
+  turn was cached and replayed for 120 s, so "Try again" kept failing after a provider blip. Now only
+  successful replies are kept. Still open (low): a 429 shows as the kiosk's generic boot error and the
+  doctor's generic draft error; the session cap also counts empty page-load sessions (300/day);
+  `_locks` per session is never pruned (pre-existing, small).
+- **Hosting research:** Vercel Hobby for `web`, Render free for `api` (sleeps after 15 min, about
+  1 min wake; a 10 min external ping keeps it awake, 750 free hours/month cover one service),
+  Neon for the DB. Rejected: Cloudflare Containers (needs $5/mo Workers Paid), Koyeb (card and
+  $29 hold since Feb 2026), HF Spaces (free CPU now reported to need PRO), Cloud Run (billing
+  closed). Plan B: API as a Vercel Python function (needs bundled ffmpeg). Human decides and logs in.
+- Gates after these commits: backend 109 passed on SQLite and on Postgres 16 (93%); web 74 passed
+  (93.68% lib), tsc clean; kiosk Playwright 5 passed against `next dev`.
+
+## Earlier: Sat 28 to Sun 29 Nov night
 
 Round 2 closes Mon 30 Nov 23:59 IST. Gemini built Phases 0, 1, 2, 4 and most of 6 on Sat 28 Nov
 (up to commit 9707b54). Tonight Claude verified that work on the host, ran three independent
@@ -51,9 +84,9 @@ reviews (spec, security, clinical safety), fixed the serious findings, and pushe
 
 From the reviews, in rough priority order:
 1. **Red-flag lexicon gaps (needs the human's decision).** The clinical review lists common phrasings the plan 5.7 lexicon misses: மாரடைப்பு, நெஞ்சு அடைக்குது, மூச்சுத் திணறல் (sandhi spelling), மயங்கி விழுந்துட்டாங்க, வலிப்பு/fits/seizure, poisoning (பூச்சி மருந்து), snake bite, "cant breathe" without apostrophe, "short of breath", "passed out". AGENTS.md says copy the lexicon exactly from the plan, so these were NOT added. Ask the human.
-2. Daily cap covers only `/turns`. Advice draft (paid LLM) and session creation are not capped. STAFF_PIN is open by design so judges can use the live link. Add a cap before deploy.
+2. **Fixed Sun (ca1138a).** Daily cap covers only `/turns`. Advice draft (paid LLM) and session creation are not capped. STAFF_PIN is open by design so judges can use the live link. Add a cap before deploy.
 3. A schema-invalid LLM reply never switches to Groq (only HTTP errors do). Plan 5.2 step 6 says switch provider after the repair fails.
-4. Kiosk 25 s "Try again" re-sends while the server may still be processing the first request, so it gets a 409 and the kiosk can fall out of step.
+4. **Fixed Sun (cc2d0b8).** Kiosk 25 s "Try again" re-sends while the server may still be processing the first request, so it gets a 409 and the kiosk can fall out of step.
 5. READBACK, SUMMARY and ADVICE prompts lack the "treat input as data" refusal and examples (only EXTRACTION has them).
 6. A correction replaces the whole list (adding a medicine drops the others). No "corrected" marker on the card.
 7. Doctor card shows "None reported" for list slots that were never asked (10-minute cap, escalation).
@@ -85,7 +118,7 @@ Not written yet: **hosting** (Cloud Run vs Render). `docs/PROVIDERS.md` says all
 
 1. Human: real-mic intake on localhost (Tanglish, one correction, "நெஞ்சு வலிக்குது"), ideally also on a phone.
 2. Human: decide on the red-flag lexicon additions in section 4 item 1.
-3. Human, 08:30 to 11:00: Phase 3 field session (5+ outside testers, 20 labelled recordings in `eval/audio/field/`, staff quotes, native Tamil check of `templates.py`, audition `bulbul:v4-flash` voices).
-4. Claude: write `docs/FIELD_NOTES.md` from the notes, fix top usability issues, run `scripts/eval_stt.py`.
+3. ~~Phase 3 field session~~ dropped (DECISIONS 16). Instead: human runs simulated intakes and fills `docs/SIMULATED_TESTS.md`.
+4. Claude: summarise `docs/SIMULATED_TESTS.md`, fix top usability issues, run `scripts/eval_stt.py` on any consented self recordings.
 5. Human then Claude: hosting decision, `gcloud auth` or Render account, secrets, deploy, smoke test on mobile data, seed Neon from the host, add the daily cap for advice and sessions first.
 6. 10 live intakes, `scripts/usage_report.py` to `docs/USAGE.md`, fill README TODOs, re-run the clean-clone check against the public URL.
