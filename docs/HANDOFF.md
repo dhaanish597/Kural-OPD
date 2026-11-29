@@ -2,6 +2,24 @@
 
 ## 0. Sun 29 Nov session (newest first)
 
+### Afternoon: human's live test, name repeat and speed
+
+- **Name asked 3 times (fixed, e439a48).** STT gave "Danish19", then "19." twice. `_is_too_short`
+  treated every one-word answer as noise, so no LLM call ran and after 3 misses intake moved on with
+  no name or age. Now one-word answers are real unless they are fillers; letters glued to digits are
+  split for the LLM ("Danish 19").
+- **Slow turns (d681bd1).** In the live run one turn took 14 s (Gemini failed once, then 9.4 s).
+  Now Groq low effort first, Gemini fallback, 429 skips straight to the fallback, plain yes/no at
+  consent and read-back skips the LLM, kiosk silence 1.1 s. Same 12 recorded answers in-process:
+  Groq first median 1.24 s, max 2.93 s per turn; Gemini first median 3.20 s, max 12.94 s.
+  Extraction eval re-run: Groq low effort 31/31; Gemini 30/31 (the miss was an HTTP 503).
+- **Groq free tier limit:** 8,000 tokens a minute, about 6 extraction calls. Several people testing at
+  once will spill to Gemini (slower). A paid Groq Developer tier would lift this; human decides.
+- **Not done:** true streaming (speech in and out over websockets) for a phone-call feel. Too big
+  before the deadline. Each turn still waits for the whole answer, then the whole reply.
+
+### Morning
+
 Commits: bb90fcf (simulated tests replace Phase 3), ca1138a (daily caps), cc2d0b8 (kiosk retry fix),
 then the review fix and this handoff (see `git log`).
 
