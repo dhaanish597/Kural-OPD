@@ -8,9 +8,19 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.models import AudioBlob, Encounter, Turn, utcnow
+from app.db.models import AudioBlob, Encounter, Turn, UsageEvent, utcnow
 
 IST = ZoneInfo("Asia/Kolkata")
+
+
+def ist_day_bounds_utc(now_utc: datetime | None = None) -> tuple[datetime, datetime]:
+    """Start and end (UTC) of the IST calendar day that contains now_utc."""
+    ref = now_utc or utcnow()
+    if ref.tzinfo is None:
+        ref = ref.replace(tzinfo=timezone.utc)
+    start_ist = ref.astimezone(IST).replace(hour=0, minute=0, second=0, microsecond=0)
+    end_ist = start_ist + timedelta(days=1)
+    return start_ist.astimezone(timezone.utc), end_ist.astimezone(timezone.utc)
 
 
 class EncounterRepo:
@@ -95,19 +105,30 @@ class EncounterRepo:
 
     def count_patient_turns_for_ist_day(self, now_utc: datetime | None = None) -> int:
         """Count patient turns recorded during the current IST calendar day."""
-        ref = now_utc or utcnow()
-        if ref.tzinfo is None:
-            ref = ref.replace(tzinfo=timezone.utc)
-        now_ist = ref.astimezone(IST)
-        start_ist = now_ist.replace(hour=0, minute=0, second=0, microsecond=0)
-        end_ist = start_ist + timedelta(days=1)
+        start, end = ist_day_bounds_utc(now_utc)
         count = self._db.scalar(
             select(func.count())
             .select_from(Turn)
-            .where(
-                Turn.role == "patient",
-                Turn.created_at >= start_ist.astimezone(timezone.utc),
-                Turn.created_at < end_ist.astimezone(timezone.utc),
-            )
+            .where(Turn.role == "patient", Turn.created_at >= start, Turn.created_at < end)
+        )
+        return int(count or 0)
+
+    def count_encounters_for_ist_day(self, now_utc: datetime | None = None) -> int:
+        """Count encounters (kiosk sessions) created during the current IST calendar day."""
+        start, end = ist_day_bounds_utc(now_utc)
+        count = self._db.scalar(
+            select(func.count())
+            .select_from(Encounter)
+            .where(Encounter.created_at >= start, Encounter.created_at < end)
+        )
+        return int(count or 0)
+
+    def count_usage_events_for_ist_day(self, now_utc: datetime | None = None) -> int:
+        """Count provider calls (STT, TTS, LLM) logged during the current IST calendar day."""
+        start, end = ist_day_bounds_utc(now_utc)
+        count = self._db.scalar(
+            select(func.count())
+            .select_from(UsageEvent)
+            .where(UsageEvent.created_at >= start, UsageEvent.created_at < end)
         )
         return int(count or 0)

@@ -9,6 +9,7 @@ from app.audio.convert import MAX_AUDIO_BYTES, AudioError
 from app.config import Settings
 from app.providers.base import ProviderError
 from app.routes.auth import make_staff_pin_guard
+from app.services.daily_caps import DailyCaps, DailyLimitError
 from app.services.advice_service import (
     AdviceDraftResponse,
     AdviceNotFoundError,
@@ -85,9 +86,17 @@ def _public_advice(advice_service: AdviceService, code: str) -> PublicAdviceResp
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
+def _check_cap(caps: DailyCaps) -> None:
+    try:
+        caps.check_provider_calls()
+    except DailyLimitError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+
+
 def create_advice_router(
     settings: Settings,
     advice_service: AdviceService,
+    caps: DailyCaps,
 ) -> APIRouter:
     guard = make_staff_pin_guard(settings)
     router = APIRouter(prefix="/api", tags=["advice"])
@@ -98,6 +107,7 @@ def create_advice_router(
         dependencies=[Depends(guard)],
     )
     async def draft_advice(encounter_id: str, request: Request) -> AdviceDraftResponse:
+        _check_cap(caps)
         data = await _read_draft_input(request)
         return await _draft(advice_service, encounter_id, data)
 
@@ -107,6 +117,7 @@ def create_advice_router(
         dependencies=[Depends(guard)],
     )
     async def send_advice(encounter_id: str, body: AdviceSendRequest) -> AdviceSendResponse:
+        _check_cap(caps)
         return await _send(advice_service, encounter_id, body.advice_ta)
 
     @router.get("/advice/{code}", response_model=PublicAdviceResponse)

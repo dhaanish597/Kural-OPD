@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     public_base_url: str = "http://localhost:3000"
     api_internal_url: str = "http://api:8000"
     daily_turn_limit: int = 400
+    daily_session_limit: int = 300
+    daily_provider_call_limit: int = 2500
     seed_demo: int = 0
 
     @model_validator(mode="before")

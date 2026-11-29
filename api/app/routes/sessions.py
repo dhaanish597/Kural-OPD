@@ -6,6 +6,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from app.audio.convert import MAX_AUDIO_BYTES, AudioError
+from app.services.daily_caps import DailyCaps, DailyLimitError
 from app.services.turn_service import (
     SessionBusyError,
     SessionFinishedError,
@@ -23,11 +24,15 @@ class TimeoutRequest(BaseModel):
     stage: Literal["replay", "final"]
 
 
-def create_sessions_router(turn_service: TurnService) -> APIRouter:
+def create_sessions_router(turn_service: TurnService, caps: DailyCaps) -> APIRouter:
     router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
     @router.post("", response_model=SessionReply)
     async def start_session(body: CreateSessionRequest) -> SessionReply:
+        try:
+            caps.check_sessions()
+        except DailyLimitError as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from exc
         return await turn_service.start_session(channel=body.channel)
 
     @router.post("/{session_id}/turns", response_model=SessionReply)
