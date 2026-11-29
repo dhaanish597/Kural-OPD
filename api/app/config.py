@@ -59,11 +59,11 @@ class Settings(BaseSettings):
         return value
 
     def providers_status(self) -> dict[str, bool | Literal["gemini", "groq"] | None]:
-        llm: Literal["gemini", "groq"] | None = None
-        if self.gemini_api_key:
-            llm = "gemini"
-        elif self.groq_api_key:
-            llm = "groq"
+        order: list[Literal["gemini", "groq"]] = (
+            ["groq", "gemini"] if self.llm_primary == "groq" else ["gemini", "groq"]
+        )
+        keys = {"groq": self.groq_api_key, "gemini": self.gemini_api_key}
+        llm: Literal["gemini", "groq"] | None = next((p for p in order if keys[p]), None)
         return {
             "stt": bool(self.sarvam_api_key),
             "tts": bool(self.sarvam_api_key),

@@ -64,3 +64,10 @@ async def test_groq_429_raises_rate_limited() -> None:
     except ProviderError as exc:
         raise AssertionError(f"expected ProviderRateLimited, got {exc!r}") from exc
     raise AssertionError("no error raised")
+
+
+def test_health_label_names_the_provider_actually_tried_first() -> None:
+    both = {"gemini_api_key": "g", "groq_api_key": "q"}
+    assert Settings(_env_file=None, **both).providers_status()["llm"] == "groq"
+    assert Settings(_env_file=None, llm_primary="gemini", **both).providers_status()["llm"] == "gemini"
+    assert Settings(_env_file=None, gemini_api_key="g").providers_status()["llm"] == "gemini"
