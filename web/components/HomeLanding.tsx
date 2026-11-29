@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { AgentWorkflow } from "@/components/VoiceStory";
+import { LiquidVoiceReveal } from "@/components/VoiceReveal";
 const workflow = [
   { number: "01", title: "Speak naturally", detail: "Tamil, Tanglish, and the words people already use." },
   { number: "02", title: "Hear it back", detail: "A patient-led read-back makes room to correct what was heard." },
@@ -66,6 +68,16 @@ export function HomeLanding() {
         <div className="workflow-grid">
           {workflow.map((step, index) => <article className={`workflow-card workflow-card-${index + 1}`} key={step.number}><div className="workflow-card-top"><span>{step.number}</span><span className="workflow-symbol" aria-hidden="true">{index === 0 ? "〰" : index === 1 ? "↺" : "⌁"}</span></div><h3>{step.title}</h3><p>{step.detail}</p><div className="workflow-line" aria-hidden="true" /></article>)}
         </div>
+      </section>
+
+      <section className="voice-story" id="voice-story" aria-labelledby="voice-story-title">
+        <div className="voice-story-intro">
+          <p className="eyebrow">FROM VOICE TO CONTEXT</p>
+          <h2 id="voice-story-title">The story stays<br /><em>the patient&apos;s.</em></h2>
+          <p>Every step makes the first conversation clearer without taking it away from the person who came to be heard.</p>
+        </div>
+        <LiquidVoiceReveal />
+        <AgentWorkflow />
       </section>
 
       <section className="care-section" id="care-team">
