@@ -46,6 +46,14 @@ def _strip_null_updates(raw: dict[str, Any]) -> dict[str, Any]:
     return raw
 
 
+_GLUED = re.compile(r"(?<=[A-Za-z\u0B80-\u0BFF])(?=\d)|(?<=\d)(?=[A-Za-z\u0B80-\u0BFF])")
+
+
+def llm_transcript(transcript: str) -> str:
+    """Split letters glued to digits by STT ("Danish19" -> "Danish 19") before extraction."""
+    return _GLUED.sub(" ", transcript)
+
+
 async def extract(
     llm: LLMRouter, transcript: str, state: IntakeState
 ) -> ExtractionResult:
@@ -54,7 +62,7 @@ async def extract(
         f"Phase: {state.phase}\n"
         f"Current slot: {state.current_slot}\n"
         f"Already filled keys: {sorted(state.filled.keys())}\n"
-        f"Transcript: {transcript}"
+        f"Transcript: {llm_transcript(transcript)}"
     )
     raw, _, _ = await llm.json(EXTRACTION_SYSTEM_PROMPT, user_prompt, ExtractionResult)
     try:

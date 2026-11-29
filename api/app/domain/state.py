@@ -28,6 +28,8 @@ SHORT_VALID_REPLIES = {
     "illa",
     "sari",
 }
+# Hesitation sounds that carry no answer: still a miss, with no LLM call.
+FILLER_WORDS = {"ம்ம்", "ம்", "ஹ்ம்", "ஆ", "hmm", "hm", "mm", "um", "uh", "ah", "er"}
 
 
 class Action(BaseModel):
@@ -91,7 +93,14 @@ def _is_too_short(transcript: str, phase: str) -> bool:
         return False
     if phase in {"CONSENT", "READBACK"}:
         return False
-    return words[0].casefold().strip(".,!?") not in SHORT_VALID_REPLIES
+    word = words[0].casefold().strip(".,!?")
+    if word in SHORT_VALID_REPLIES:
+        return False
+    if word in FILLER_WORDS:
+        return True
+    # A single real word ("Danish19", "19", "fever") is an answer; only fillers and stray letters are noise.
+    letters = sum(ch.isalpha() for ch in word)
+    return not (any(ch.isdigit() for ch in word) or letters >= 2)
 
 
 def _update_language(state: IntakeState, detected: str) -> bool:
