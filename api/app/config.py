@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-20b"
+    groq_reasoning_effort: Literal["low", "medium", "high"] = "low"
+    llm_primary: Literal["groq", "gemini"] = "groq"
 
     database_url: str = "postgresql+psycopg://kural:kural@db:5432/kural"
     staff_pin: str = ""

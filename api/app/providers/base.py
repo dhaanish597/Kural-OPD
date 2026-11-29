@@ -19,6 +19,10 @@ class ProviderMissing(ProviderError):
     """Raised when a required provider API key is not configured."""
 
 
+class ProviderRateLimited(ProviderError):
+    """HTTP 429 from a provider: retrying the same provider at once will fail again."""
+
+
 @dataclass(frozen=True)
 class SttResult:
     transcript: str
@@ -93,22 +97,27 @@ def _build_tts(settings: Settings) -> TTS:
 
 
 def _build_llm_router(settings: Settings) -> LLMRouter:
-    """Gemini first with Groq fallback; Groq alone if Gemini has no key; stub if neither."""
+    """Groq first (fastest, DECISIONS 17) with Gemini fallback, or the reverse; stub if neither key."""
     from app.providers.fakes import MissingLLM
     from app.providers.llm_gemini import GeminiLLM
     from app.providers.llm_groq import GroqLLM
     from app.providers.llm_router import LLMRouter
 
-    primary: LLM | None = (
+    gemini: LLM | None = (
         GeminiLLM(api_key=settings.gemini_api_key, model=settings.gemini_model)
         if settings.gemini_api_key
         else None
     )
-    fallback: LLM | None = (
-        GroqLLM(api_key=settings.groq_api_key, model=settings.groq_model)
+    groq: LLM | None = (
+        GroqLLM(
+            api_key=settings.groq_api_key,
+            model=settings.groq_model,
+            reasoning_effort=settings.groq_reasoning_effort,
+        )
         if settings.groq_api_key
         else None
     )
+    primary, fallback = (groq, gemini) if settings.llm_primary == "groq" else (gemini, groq)
     if primary is None and fallback is None:
         return LLMRouter(primary=MissingLLM(), fallback=None)
     if primary is None:

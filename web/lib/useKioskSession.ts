@@ -15,6 +15,9 @@ import { RecorderState, useRecorder, UseRecorderResult } from "@/lib/useRecorder
 import { SlowNotice, SlowNoticeControls, useSlowNotice } from "@/lib/useSlowNotice";
 import { TimeoutHandle, useTimeoutRef } from "@/lib/useTimeoutRef";
 
+/** Quiet time after speech before the answer is sent. Plan said 1500; cut for speed (DECISIONS 17). */
+export const KIOSK_SILENCE_MS = 1100;
+
 export interface KioskSession {
   reply: SessionReply | null;
   bootError: string | null;
@@ -39,7 +42,7 @@ export function useKioskSession(): KioskSession {
   const state = useReplyState();
   const submitRef = useRef<(blob: Blob) => void>(() => undefined);
   const recorder = useRecorder({
-    silenceMs: 1500,
+    silenceMs: KIOSK_SILENCE_MS,
     maxMs: 90000,
     onBlob: (blob) => submitRef.current(blob),
   });

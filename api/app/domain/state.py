@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from app.domain.confirm import confirm_text
 from app.domain.extraction import ExtractionResult, extract, template_readback, write_readback_ta
+from app.domain.quick_reply import quick_yes_no
 from app.domain.redflags import RedFlagHit, detect
 from app.domain.slots import IntakeState, apply_updates, next_slot
 from app.domain.templates import TEMPLATES, say
@@ -283,7 +284,7 @@ async def step(
         next_state, action = await _handle_miss(next_state, llm, ts)
         return next_state, action, []
     try:
-        ext = await extract(llm, transcript, next_state)
+        ext = quick_yes_no(transcript, next_state.phase) or await extract(llm, transcript, next_state)
     except ProviderError:
         next_state, action = await _handle_miss(next_state, llm, ts)
         return next_state, action, []

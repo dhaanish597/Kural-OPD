@@ -106,7 +106,8 @@ def test_full_happy_path_with_fakes() -> None:
             {"summary_en": "Murugan (64y) presents with fever for 2 days.", "quotes": []},
         ]
     )
-    stt = FakeSTT(transcripts=["ஆமா சரி", "முருகன் 64 காய்ச்சல்", "சரி"])
+    # Not plain yes/no, so these turns still go through the LLM (quick_yes_no is tested separately).
+    stt = FakeSTT(transcripts=["ஆமா சரி சொல்லுங்க", "முருகன் 64 காய்ச்சல்", "சரி தான்"])
     app, factory = _make_app_and_session(
         stt=stt, llm=LLMRouter(primary=scripted_llm, fallback=None)
     )
@@ -175,7 +176,7 @@ def test_llm_falls_back_to_groq_and_logs_usage() -> None:
         model_name="openai/gpt-oss-20b",
     )
     app, factory = _make_app_and_session(
-        stt=FakeSTT(transcripts=["ஆமா சரி"]),
+        stt=FakeSTT(transcripts=["ஆமா சரி சொல்லுங்க"]),
         llm=LLMRouter(primary=primary, fallback=fallback),
     )
     client = TestClient(app)

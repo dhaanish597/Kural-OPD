@@ -8,7 +8,7 @@ import certifi
 import httpx
 from pydantic import BaseModel
 
-from app.providers.base import ProviderError
+from app.providers.base import ProviderError, ProviderRateLimited
 
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 DEFAULT_TIMEOUT_S = 20.0
@@ -44,6 +44,8 @@ class GeminiLLM:
                     json=payload,
                 )
             ms = int((time.perf_counter() - t0) * 1000)
+            if resp.status_code == 429:
+                raise ProviderRateLimited("Gemini HTTP 429")
             if resp.status_code != 200:
                 raise ProviderError(f"Gemini HTTP {resp.status_code}")
             body = resp.json()

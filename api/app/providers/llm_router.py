@@ -5,7 +5,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from app.providers.base import LLM, ProviderError, ProviderMissing
+from app.providers.base import LLM, ProviderError, ProviderMissing, ProviderRateLimited
 
 UsageHook = Callable[[str, str, bool, int], None]
 
@@ -44,6 +44,8 @@ class LLMRouter:
                 last_err = exc
                 if self.on_attempt:
                     self.on_attempt(provider.provider_name, provider.model_name, False, 0)
+                if isinstance(exc, ProviderRateLimited):
+                    break  # same provider will 429 again; move on to the fallback now
         raise last_err or ProviderError("LLM provider failed")
 
     async def json(
