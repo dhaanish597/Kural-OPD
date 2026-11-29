@@ -1,5 +1,14 @@
 # Handoff (written by Claude Code, Sun 29 Nov 2026, about 01:30 IST)
 
+## Immersive landing sandbox update (29 November 2026)
+
+Implemented and locally committed the landing transformation on `kural-landing-design` from base `75c9e48`. The work includes the full-width ASCII landscape and liquid reveal, all role entries, the reversible workflow, role and red-flag previews, and an animated close. The standalone web image serves the artwork from `public/`. Main and V0 retain their previous Git tips.
+
+Verification details, three visual passes, stable preview URL and evidence paths are in [the immersive landing review](design/IMMERSIVE_LANDING_REVIEW.md). The web build, type check, 69 web unit tests, 95 API tests, 17 Playwright tests and the separate staff PIN check passed. The Playwright suite skipped the live-provider advice loop. The preview is using synthetic records and no live provider keys. The second design attachment and physical mobile browsers remain unchecked.
+
+Next handoff step is visual review of the local preview at `http://127.0.0.1:3210` and its recording in `.landing-evidence/final/`. Git changes are local to this branch.
+
+
 Round 2 closes Mon 30 Nov 23:59 IST. Gemini built Phases 0, 1, 2, 4 and most of 6 on Sat 28 Nov
 (up to commit 9707b54). Tonight Claude verified that work on the host, ran three independent
 reviews (spec, security, clinical safety), fixed the serious findings, and pushed.

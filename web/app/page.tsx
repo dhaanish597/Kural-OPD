@@ -6,5 +6,5 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const banner = await fetchBannerState(internalApiUrl());
-  return <><KeyBanner state={banner} /><HomeLanding /></>;
+  return <HomeLanding serviceStatus={banner.kind === "ok" ? undefined : <KeyBanner state={banner} />} />;
 }

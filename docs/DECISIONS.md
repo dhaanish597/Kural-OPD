@@ -103,3 +103,12 @@ Each entry records a choice made during the build, the alternative rejected, and
 - **Decision:** Render a procedural character landscape with Canvas 2D and keep narrative and controls as normal HTML.
 - **Alternative rejected:** Add a WebGL animation library or use a static generated image.
 - **Why:** Character-level pointer and scroll responses support the visual brief while allowing a lighter mobile grid, reduced-motion fallback, offscreen pause and accessible text without new dependencies.
+
+## Immersive landing in the design sandbox
+
+- **Decision:** Sample the supplied panorama and Studio layers into responsive WebP artwork, then animate the liquid reveal and speech detail in a visibility-aware Canvas 2D layer.
+- **Alternative rejected:** Depend on a WebGL scene or a purchased reveal component for the entire hero.
+- **Why:** The supplied composition carries the cultural detail and stays available before JavaScript starts. Canvas adds the pointer interaction while keeping static rendering and motion pause available.
+- **Decision:** Use native sticky scrolling, 18 reversible beats and named work cursors anchored to actual fields. The Doctor link enters the existing staff queue and selects an encounter there.
+- **Alternative rejected:** Add an animation dependency, invent a doctor directory or convert the fictional example into a second request path.
+- **Why:** The page demonstrates the real sequence, uses existing authentication, and gives reduced-motion visitors a readable equivalent.

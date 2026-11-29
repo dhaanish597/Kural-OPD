@@ -1,46 +1,84 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { AsciiScene } from "./AsciiScene";
 import { LandingJourney } from "./LandingJourney";
+import { LandingCare } from "./LandingCare";
+import { MotionToggle } from "./landing-scene/MotionToggle";
 import styles from "./HomeLanding.module.css";
 
 function Brand() {
-  return <Link href="/" className={styles.brand} aria-label="Kural OPD home"><span className={styles.brandIcon} aria-hidden="true">க</span><span>Kural <small>OPD</small></span></Link>;
+  return <Link href="/" className={styles.brand} aria-label="Kural OPD home" prefetch={false}>
+    <span className={styles.mark} aria-hidden="true" lang="ta">கு</span>
+    <strong>Kural<span> OPD</span></strong>
+  </Link>;
+}
+
+function RoleLinks() {
+  const roles = [
+    { label: "Patient / Kiosk", href: "/kiosk", tamil: "நோயாளர்", icon: "◉" },
+    { label: "Nurse", href: "/nurse", tamil: "செவிலியர்", icon: "✚" },
+    { label: "Doctor", href: "/nurse", tamil: "மருத்துவர்", icon: "▤" },
+  ];
+  return <nav aria-label="Choose your role" className={styles.entries}>
+    {roles.map(({ label, href, tamil, icon }) => <Link key={label} href={href} aria-label={label} prefetch={false} className={styles.entry}>
+      <span aria-hidden="true" className={styles.entryIcon}>{icon}</span>
+      <span className={styles.roleName}><b>{label}</b><small lang="ta">{tamil}</small></span>
+      <span className={styles.entryArrow} aria-hidden="true">↗</span>
+    </Link>)}
+  </nav>;
 }
 
 function Hero() {
-  return <section className={styles.hero}>
+  return <section className={styles.hero} aria-labelledby="home-hero-title">
+    <AsciiScene />
     <div className={styles.heroCopy}>
-      <p className={styles.kicker}><span className={styles.dot} /> MADE FOR THE WAY TAMIL NADU SPEAKS</p>
-      <h1>Care begins<br />with <em>your voice.</em></h1>
-      <p className={styles.lede}>Speak naturally in Tamil, Tanglish or English. Kural helps turn your words into a clearer English handoff for your care team.</p>
-      <div className={styles.actions}><Link className={styles.primary} href="/kiosk">Start voice intake <span aria-hidden="true">↗</span></Link><a className={styles.secondary} href="#journey">Explore the journey <span aria-hidden="true">↓</span></a></div>
-      <p className={styles.smallNote}><span aria-hidden="true">✳</span> A voice-first OPD intake prototype. A clinician remains in control.</p>
+      <h1 id="home-hero-title">Care begins with <span>your voice.</span></h1>
+      <p>Speak in Tamil or Tanglish. Confirm what Kural heard. Give your care team a clearer place to begin.</p>
     </div>
-    <div className={styles.heroArt}>
-      <AsciiScene />
+    <RoleLinks />
+  </section>;
+}
+
+function Opening() {
+  return <div className={styles.opening}>
+    <span lang="ta">சொல்லுங்க.</span>
+    <div className={styles.openingRibbon} aria-hidden="true" />
+    <a href="#journey">Follow one patient’s story <span aria-hidden="true">↓</span></a>
+  </div>;
+}
+
+function Closing() {
+  return <section className={styles.closing} aria-labelledby="closing-title">
+    <div className={styles.closingRibbon} aria-hidden="true" />
+    <span className={styles.closingTamil} lang="ta" aria-hidden="true">குரல்</span>
+    <div className={styles.closingBody}>
+      <h2 id="closing-title">Let the first word<br />be theirs.</h2>
+      <p>Try the Tamil and Tanglish voice kiosk.</p>
+      <Link href="/kiosk" prefetch={false}>Open patient kiosk <span aria-hidden="true">↗</span></Link>
     </div>
   </section>;
 }
 
-function Context() {
-  return <section className={styles.context} id="why-voice"><div className={styles.sectionNumber}>01 <span>THE FIRST CONVERSATION</span></div><div className={styles.contextHeading}><h2>Before the<br />consultation, <em>there is a story.</em></h2><p>Not everyone arrives ready to fill in a form. For many Tamil-first speakers, the clearest way to share a concern is simply to say it.</p></div><div className={styles.contextBand}><span lang="ta">சொல்லுங்க.</span><span className={styles.contextLine} aria-hidden="true" /><p>Speak in your own words.<br /><strong>The care team gets the context.</strong></p></div></section>;
-}
-
-function CareTeam() {
-  return <section className={styles.team} id="care-team"><div className={styles.sectionNumber}>03 <span>ONE JOURNEY, THREE PERSPECTIVES</span></div><div className={styles.teamIntro}><h2>A little more room<br /><em>to listen.</em></h2><p>One patient story travels through the clinic, with the right context for each person along the way.</p><Link className={styles.teamLink} href="/nurse">Open the care team view <span aria-hidden="true">↗</span></Link></div>
-    <div className={styles.teamRows}><article><span>01 / PATIENT</span><h3>Speak, hear, confirm.</h3><p>A single tap starts the conversation. Follow-up questions adapt, then a spoken read-back invites a correction.</p></article><article><span>02 / NURSE</span><h3>See who needs attention.</h3><p>A live queue keeps arrivals visible. A red-flag match interrupts the intake and alerts the nurse.</p></article><article><span>03 / DOCTOR</span><h3>Keep the original voice.</h3><p>The English summary sits alongside the patient’s words and audio. The doctor reviews Tamil advice before sharing it.</p></article></div>
-  </section>;
-}
-
-function Safety() {
-  return <section className={styles.safety}><div><p className={styles.kicker}>A CAREFUL PARTNERSHIP</p><h2>Designed to assist.<br /><em>Never to decide.</em></h2></div><div className={styles.safetyContent}><p>AI helps understand and structure what was said. A separate, deterministic red-flag check can interrupt intake and alert a nurse.</p><p className={styles.safetyCallout}>Kural does not diagnose, prescribe or replace a doctor. A red-flag check is not a guarantee that every emergency will be detected.</p></div></section>;
-}
-
-export function HomeLanding() {
-  return <main className={styles.shell}><nav className={styles.nav} aria-label="Main navigation"><Brand /><div className={styles.navLinks}><a href="#why-voice">Why voice</a><a href="#journey">How it works</a><a href="#care-team">For care teams</a></div><Link href="/kiosk" className={styles.navAction}>Try Kural <span aria-hidden="true">↗</span></Link></nav>
-    <Hero /><div className={styles.ribbon} aria-label="From patient voice to doctor-reviewed advice"><span>VOICE IN TAMIL</span><span aria-hidden="true">✳</span><span>CONTEXT IN ENGLISH</span><span aria-hidden="true">✳</span><span>ADVICE BACK IN TAMIL</span></div>
-    <Context /><LandingJourney /><CareTeam /><Safety />
-    <section className={styles.closing}><div><p className={styles.kicker}>THE FIRST WORD IS THEIRS</p><h2>Every voice deserves<br /><em>to be heard.</em></h2><Link className={styles.lightButton} href="/kiosk">Start voice intake <span aria-hidden="true">↗</span></Link></div><div className={styles.closingArt} aria-hidden="true"><span>குரல்</span><p>VOICE → UNDERSTANDING → CARE</p></div></section>
-    <footer className={styles.footer}><Brand /><p>A voice-first OPD intake prototype for Tamil Nadu.<br />Built for India Runs on Voice, organized by Scaler and Wispr Flow.</p><div><Link href="/kiosk">Patient kiosk ↗</Link><Link href="/nurse">Care team ↗</Link></div></footer>
+export function HomeLanding({ serviceStatus }: { serviceStatus?: ReactNode }) {
+  return <main className={styles.shell} id="top">
+    <nav className={styles.nav} aria-label="Main navigation">
+      <Brand />
+      <div className={styles.navLinks}><a href="#journey">How it works</a><a href="#care-team">Care teams</a></div>
+      <div className={styles.navAside}>
+        <span className={styles.navLocale}><span lang="ta">தமிழ்நாடு</span> <span> / </span> Tamil Nadu</span>
+        <MotionToggle className={styles.motion} />
+      </div>
+    </nav>
+    <Hero />
+    <Opening />
+    <LandingJourney />
+    <LandingCare />
+    <Closing />
+    {serviceStatus && <div className={styles.serviceStatus}>{serviceStatus}</div>}
+    <footer className={styles.footer}>
+      <Brand />
+      <p>A voice-first OPD intake prototype for India Runs on Voice.</p>
+      <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+    </footer>
   </main>;
 }
