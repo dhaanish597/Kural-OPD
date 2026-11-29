@@ -59,6 +59,15 @@ describe("api client", () => {
     const file = (init.body as FormData).get("audio") as File;
     expect(file).toBeTruthy();
     expect(file.name).toBe("clip.mp4");
+    expect((init.body as FormData).get("turn_id")).toBeNull();
+  });
+
+  it("sends the turn id so the server can recognise a retry", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => SAMPLE_REPLY });
+    vi.stubGlobal("fetch", fetchMock);
+    await sendTurn("sess-1", new Blob(["x"], { type: "audio/webm" }), undefined, "turn-7");
+    const [, init] = fetchMock.mock.calls[0];
+    expect((init.body as FormData).get("turn_id")).toBe("turn-7");
   });
 
   it("posts timeout stage via POST /api/sessions/{id}/timeout", async () => {

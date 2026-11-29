@@ -95,7 +95,8 @@ function kioskControls(d: ControlDeps): Pick<KioskSession, "pressMic" | "retrySl
   const retrySlow = () => {
     d.state.abortRef.current?.abort();
     d.slow.clear();
-    if (d.state.lastBlobRef.current) void d.submitBlob(d.state.lastBlobRef.current);
+    const last = d.state.lastTurnRef.current;
+    if (last) void d.submitBlob(last.blob);
     else d.recorder.setSending(false);
   };
   return { pressMic, retrySlow };

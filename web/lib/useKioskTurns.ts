@@ -5,6 +5,7 @@ import { sendTurn, SessionReply, startSession } from "@/lib/api";
 import type { KioskAudio } from "@/lib/useKioskAudio";
 import type { SlowNoticeControls } from "@/lib/useSlowNotice";
 import type { TimeoutHandle } from "@/lib/useTimeoutRef";
+import { RecordedTurn, turnFor } from "@/lib/turnId";
 
 const BOOT_ERROR = "இணைப்பு கிடைக்கல. மீண்டும் முயற்சிக்கவும். / Could not reach Kural API.";
 const TURN_ERROR = "பதில் வரவில்லை. மீண்டும் தட்டுங்க. / Could not send audio. Try again.";
@@ -18,7 +19,7 @@ export interface ReplyState {
   setTurnError: (error: string | null) => void;
   replayedOnce: boolean;
   setReplayedOnce: (value: boolean) => void;
-  lastBlobRef: MutableRefObject<Blob | null>;
+  lastTurnRef: MutableRefObject<RecordedTurn | null>;
   abortRef: MutableRefObject<AbortController | null>;
 }
 
@@ -36,11 +37,11 @@ export function useReplyState(): ReplyState {
   const [bootError, setBootError] = useState<string | null>(null);
   const [turnError, setTurnError] = useState<string | null>(null);
   const [replayedOnce, setReplayedOnce] = useState(false);
-  const lastBlobRef = useRef<Blob | null>(null);
+  const lastTurnRef = useRef<RecordedTurn | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   return {
     reply, setReply, bootError, setBootError, turnError, setTurnError,
-    replayedOnce, setReplayedOnce, lastBlobRef, abortRef,
+    replayedOnce, setReplayedOnce, lastTurnRef, abortRef,
   };
 }
 
@@ -48,7 +49,7 @@ export function useReplyState(): ReplyState {
 export function useSessionStart({ audio, slow, idle, state }: TurnDeps): () => Promise<void> {
   const { stopAudio, playReplyAudio } = audio;
   const { clear: clearSlow } = slow;
-  const { setReply, setBootError, setTurnError, setReplayedOnce, lastBlobRef, abortRef } = state;
+  const { setReply, setBootError, setTurnError, setReplayedOnce, lastTurnRef, abortRef } = state;
 
   const initSession = useCallback(async () => {
     idle.clear();
@@ -57,7 +58,7 @@ export function useSessionStart({ audio, slow, idle, state }: TurnDeps): () => P
     setBootError(null);
     setTurnError(null);
     setReplayedOnce(false);
-    lastBlobRef.current = null;
+    lastTurnRef.current = null;
     try {
       const data = await startSession("web");
       setReply(data);
@@ -66,7 +67,7 @@ export function useSessionStart({ audio, slow, idle, state }: TurnDeps): () => P
       setBootError(BOOT_ERROR);
     }
   }, [
-    clearSlow, idle, lastBlobRef, playReplyAudio, setBootError, setReplayedOnce, setReply,
+    clearSlow, idle, lastTurnRef, playReplyAudio, setBootError, setReplayedOnce, setReply,
     setTurnError, stopAudio,
   ]);
 
@@ -90,12 +91,13 @@ export function useTurnSubmit(deps: TurnDeps): (blob: Blob) => Promise<void> {
   const { audio, slow, idle, state, setSending } = deps;
   const { playReplyAudio } = audio;
   const { start: startSlow, clear: clearSlow } = slow;
-  const { reply, setReply, setTurnError, setReplayedOnce, lastBlobRef, abortRef } = state;
+  const { reply, setReply, setTurnError, setReplayedOnce, lastTurnRef, abortRef } = state;
 
   return useCallback(
     async (blob: Blob) => {
       if (!reply) return;
-      lastBlobRef.current = blob;
+      const turn = turnFor(lastTurnRef.current, blob);
+      lastTurnRef.current = turn;
       idle.clear();
       clearSlow();
       setTurnError(null);
@@ -104,7 +106,7 @@ export function useTurnSubmit(deps: TurnDeps): (blob: Blob) => Promise<void> {
       abortRef.current = controller;
       startSlow();
       try {
-        const next = await sendTurn(reply.session_id, blob, controller.signal);
+        const next = await sendTurn(reply.session_id, blob, controller.signal, turn.id);
         clearSlow();
         setReply(next);
         setSending(false);
@@ -117,7 +119,7 @@ export function useTurnSubmit(deps: TurnDeps): (blob: Blob) => Promise<void> {
       }
     },
     [
-      abortRef, clearSlow, idle, lastBlobRef, playReplyAudio, reply, setReplayedOnce, setReply,
+      abortRef, clearSlow, idle, lastTurnRef, playReplyAudio, reply, setReplayedOnce, setReply,
       setSending, setTurnError, startSlow,
     ],
   );

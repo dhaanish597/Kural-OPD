@@ -35,6 +35,9 @@ from app.services.turn_steps import (
 )
 from app.services.usage import record_usage
 
+# How long a finished turn stays available for a retry of the same recording.
+REPLAY_KEEP_S = 120.0
+
 __all__ = [
     "TERMINAL_PHASES",
     "ReplyPayload",
@@ -58,6 +61,8 @@ class TurnService:
         self._session_factory = session_factory
         self._providers = providers
         self._locks: dict[str, asyncio.Lock] = {}
+        # Last recording per session, so a kiosk retry of the same turn_id reuses its result.
+        self._recent: dict[str, tuple[str, asyncio.Task[SessionReply]]] = {}
 
     def _missing_providers(self) -> list[str]:
         st = self._settings.providers_status()
@@ -134,12 +139,38 @@ class TurnService:
             db.commit()
             return self._build_reply(enc, state, action.text, wav)
 
-    async def handle_turn(self, session_id: str, audio: bytes, mime: str) -> SessionReply:
+    async def handle_turn(
+        self, session_id: str, audio: bytes, mime: str, turn_id: str | None = None
+    ) -> SessionReply:
+        recent = self._recent.get(session_id)
+        if turn_id and recent and recent[0] == turn_id:
+            return await asyncio.shield(recent[1])
         lock = self._locks.setdefault(session_id, asyncio.Lock())
         if lock.locked():
             raise SessionBusyError("Another turn is currently being processed for this session")
-        async with lock:
+        await lock.acquire()
+        task = asyncio.create_task(self._run_locked(lock, session_id, audio, mime))
+        if turn_id:
+            self._remember(session_id, turn_id, task)
+        # Shielded: if the kiosk gives up on this request, the turn still finishes for its retry.
+        return await asyncio.shield(task)
+
+    async def _run_locked(
+        self, lock: asyncio.Lock, session_id: str, audio: bytes, mime: str
+    ) -> SessionReply:
+        try:
             return await self._process_turn(session_id, audio, mime)
+        finally:
+            lock.release()
+
+    def _remember(self, session_id: str, turn_id: str, task: asyncio.Task[SessionReply]) -> None:
+        self._recent[session_id] = (turn_id, task)
+
+        def forget() -> None:
+            if self._recent.get(session_id, ("", task))[1] is task:
+                self._recent.pop(session_id, None)
+
+        task.add_done_callback(lambda _t: asyncio.get_running_loop().call_later(REPLAY_KEEP_S, forget))
 
     async def _process_turn(self, session_id: str, audio: bytes, mime: str) -> SessionReply:
         uid = parse_session_id(session_id)

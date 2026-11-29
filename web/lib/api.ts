@@ -62,12 +62,14 @@ export async function sendTurn(
   sessionId: string,
   blob: Blob,
   signal?: AbortSignal,
+  turnId?: string,
 ): Promise<SessionReply> {
   const mime = blob.type || "audio/webm";
   const ext = extensionForMime(mime);
   const file = new File([blob], `clip.${ext}`, { type: mime });
   const form = new FormData();
   form.append("audio", file);
+  if (turnId) form.append("turn_id", turnId);
 
   const res = await fetch(`/api/sessions/${sessionId}/turns`, {
     method: "POST",
