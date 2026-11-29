@@ -2,38 +2,32 @@ export const chapters = [
   {
     label: "Speak",
     title: "It starts with a voice.",
-    detail: "After giving consent, a patient describes her concern in the words she uses at home.",
-    signal: "A turn of speech",
+    detail: "After giving consent, she describes her concern in her own words.",
   },
   {
     label: "Transcribe",
     title: "Her words take shape.",
-    detail: "Speech recognition writes down what she said. The original recording stays with the intake.",
-    signal: "Tamil transcript",
+    detail: "Kural transcribes her words and keeps the original recording with the intake.",
   },
   {
     label: "Understand",
     title: "The details come through.",
-    detail: "Fixed rules scan the transcript first. Extraction structures the details, then the rules scan the English gloss, too.",
-    signal: "Safety and extraction",
+    detail: "Fixed rules check the Tamil transcript. Kural extracts the details, then checks the English gloss.",
   },
   {
     label: "Confirm",
     title: "She can set it right.",
-    detail: "Kural reads back what it heard. The patient corrects the duration and confirms the updated details.",
-    signal: "Spoken read-back",
+    detail: "Kural reads back what it heard. She corrects the duration and confirms the update.",
   },
   {
     label: "Hand off",
     title: "The doctor has a clearer start.",
-    detail: "The care team gets a structured English summary with the original Tamil words and audio. Unclear details stay visible.",
-    signal: "English doctor summary",
+    detail: "The doctor gets an English summary with her original words, audio and any unclear details.",
   },
   {
     label: "Return advice",
     title: "Care speaks her language.",
-    detail: "The doctor writes advice, checks the Tamil draft and its English back-translation, then shares the Tamil text and voice note.",
-    signal: "Reviewed Tamil advice",
+    detail: "The doctor checks the Tamil draft and its English back-translation before sharing the text and voice note.",
   },
 ] as const;
 
@@ -44,12 +38,12 @@ export const adviceTa = "அடுத்த முறை வரும்போ�
 export const adviceEn = "Bring your prescription when you return.";
 
 export const cursorNames = {
-  speech: "Speech recognition",
-  safety: "Safety rules",
-  extract: "Clinical extraction",
+  speech: "Transcribing",
+  safety: "Safety",
+  extract: "Extracting",
   confirm: "Patient",
-  summary: "Summary assembly",
-  advice: "Reviewed advice",
+  summary: "Summarizing",
+  advice: "Reviewing",
 } as const;
 
 export type CursorId = keyof typeof cursorNames;

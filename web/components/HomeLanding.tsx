@@ -33,18 +33,24 @@ function Hero() {
     <AsciiScene />
     <div className={styles.heroCopy}>
       <h1 id="home-hero-title">Care begins with <span>your voice.</span></h1>
-      <p>Speak in Tamil or Tanglish. Confirm what Kural heard. Give your care team a clearer place to begin.</p>
+      <p>Speak in Tamil, Tanglish, or English. Confirm what Kural heard. Give your care team a clearer place to begin.</p>
     </div>
     <RoleLinks />
   </section>;
 }
 
-function Opening() {
-  return <div className={styles.opening}>
-    <span lang="ta">சொல்லுங்க.</span>
-    <div className={styles.openingRibbon} aria-hidden="true" />
-    <a href="#journey">Follow one patient’s story <span aria-hidden="true">↓</span></a>
-  </div>;
+function VoiceThread() {
+  return <div className={styles.voiceThread} data-testid="voice-thread" aria-hidden="true"><svg>
+    <defs>
+      <pattern id="landing-voice-wave" width="36" height="164" patternUnits="userSpaceOnUse">
+        <path d="M18 0c0 27 14 35 14 52s-26 22-26 42 12 42 12 70" />
+        <path d="M18 0c0 27-7 35-7 52s13 22 13 42-6 42-6 70" />
+      </pattern>
+      <mask id="landing-voice-mask"><rect width="100%" height="100%" fill="url(#landing-voice-wave)" /></mask>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#landing-voice-wave)" />
+    <g mask="url(#landing-voice-mask)"><rect className={styles.threadSignal} width="100%" height="100%" /></g>
+  </svg></div>;
 }
 
 function Closing() {
@@ -70,7 +76,7 @@ export function HomeLanding({ serviceStatus }: { serviceStatus?: ReactNode }) {
       </div>
     </nav>
     <Hero />
-    <Opening />
+    <VoiceThread />
     <LandingJourney />
     <LandingCare />
     <Closing />

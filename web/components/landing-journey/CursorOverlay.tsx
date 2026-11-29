@@ -50,9 +50,10 @@ function useCursorPoints(stage: number, beat: number) {
 export function CursorOverlay({ stage, beat }: { stage: number; beat: number }) {
   const { overlay, points } = useCursorPoints(stage, beat);
   const path = joinPoints(points);
+  const cursors = Object.entries(cursorNames);
   return <div className={styles.overlay} ref={overlay} aria-hidden="true">
     {path && <svg className={styles.connector} key={`${stage}-${beat}`}><path d={path} pathLength={1} /></svg>}
-    {Object.entries(cursorNames).map(([id, label]) => {
+    {cursors.map(([id, label]) => {
       const point = points[id as CursorId];
       return <div className={styles.cursor} data-cursor={id} data-testid={`journey-cursor-${id}`} key={id}
         data-active={Boolean(point)} style={point && { transform: `translate3d(${point.x}px, ${point.y}px, 0)` }}>
@@ -60,5 +61,8 @@ export function CursorOverlay({ stage, beat }: { stage: number; beat: number }) 
         <span>{label}</span>
       </div>;
     })}
+    <div className={styles.mobileLegend}>
+      {cursors.filter(([id]) => points[id as CursorId]).map(([id, label]) => <span key={id} data-cursor={id}>{label}</span>)}
+    </div>
   </div>;
 }

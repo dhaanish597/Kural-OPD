@@ -4,7 +4,7 @@ const entries = [
   ["Patient / Kiosk", "/kiosk"], ["Nurse", "/nurse"], ["Doctor", "/nurse"],
 ] as const;
 
-for (const [width, height] of [[375, 667], [1440, 900], [1366, 650], [844, 390], [568, 320]]) {
+for (const [width, height] of [[320, 568], [375, 667], [1440, 900], [1366, 650], [844, 390], [568, 320]]) {
   test(`all role entry points fit the first viewport at ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
@@ -13,12 +13,15 @@ for (const [width, height] of [[375, 667], [1440, 900], [1366, 650], [844, 390],
       const entry = hero.getByRole("link", { name, exact: true });
       await expect(entry).toHaveAttribute("href", href);
       await expect(entry).toBeInViewport({ ratio: 1 });
+      const box = await entry.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(height > 560 ? 72 : 54);
     }
+    await expect(page.getByRole("button", { name: /pause decorative motion/i })).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
 
-test("the lens reveals the illustrated source and opens by keyboard", async ({ page }) => {
+test("the hero lens reveals the illustration without text or a reveal button", async ({ page }) => {
   await page.goto("/");
   const scene = page.getByTestId("ascii-scene");
   const box = await scene.boundingBox();
@@ -33,11 +36,41 @@ test("the lens reveals the illustrated source and opens by keyboard", async ({ p
   await scene.hover({ position: spot });
   await expect(scene).toHaveAttribute("data-reveal", "ready");
   await expect.poll(alpha).toBeGreaterThan(245);
-  const toggle = page.getByRole("button", { name: /reveal the voice layer/i });
-  await toggle.focus();
-  await page.keyboard.press("Enter");
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#voice-layer-example")).toBeVisible();
+  await expect(page.getByRole("button", { name: /reveal the voice layer/i })).toHaveCount(0);
+  await expect(page.getByText(/example transcript|follow one patient/i)).toHaveCount(0);
+  await expect(page.getByText("சொல்லுங்க.", { exact: true })).toHaveCount(0);
+});
+
+test("the care-team portraits have a separate liquid reveal", async ({ page }) => {
+  await page.goto("/");
+  const canvas = page.getByTestId("care-art-reveal");
+  await canvas.hover({ position: { x: 120, y: 150 } });
+  await expect(canvas).toHaveAttribute("data-reveal", "ready");
+  await page.getByRole("group", { name: "Choose a workflow preview" }).getByRole("button", { name: "Doctor" }).click();
+  await expect(page.getByRole("link", { name: /choose an encounter/i })).toHaveAttribute("href", "/nurse");
+});
+
+test("the voice signal travels with document scroll and pauses on request", async ({ page }) => {
+  await page.goto("/");
+  const thread = page.getByTestId("voice-thread");
+  const signal = thread.locator("g rect");
+  const translation = () => signal.evaluate((node) => new DOMMatrixReadOnly(getComputedStyle(node).transform).m42);
+  const start = await translation();
+  await page.locator("#care-team").evaluate((node) => node.scrollIntoView({ behavior: "instant" }));
+  await expect.poll(translation).toBeGreaterThan(start + 1000);
+  await page.getByRole("button", { name: /pause decorative motion/i }).click();
+  await expect(signal).toBeHidden();
+});
+
+test.describe("touch artwork", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 667 } });
+
+  test("a tap on artwork reveals the source without an overlay control", async ({ page }) => {
+    await page.goto("/");
+    const canvas = page.getByTestId("ascii-scene");
+    await canvas.tap({ position: { x: 90, y: 85 } });
+    await expect(canvas).toHaveAttribute("data-reveal", "ready");
+  });
 });
 
 async function scrub(page: Page, stage: number, beat: number) {
@@ -67,16 +100,22 @@ test("six-stage scroll scrubs forward and back with independent work cursors", a
   await scrub(page, 0, 0);
 });
 
-test("reduced motion shows a readable workflow and the voice layer remains available", async ({ page }) => {
+test("reduced motion shows a readable workflow with static artwork", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   await expect(page.getByTestId("journey-pinned")).toBeHidden();
   await expect(page.getByText("Patient confirmation", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Care speaks her language." }).first()).toBeVisible();
-  await page.getByRole("button", { name: /reveal the voice layer/i }).click();
-  await expect(page.locator("#voice-layer-example")).toBeVisible();
+  await expect(page.getByTestId("ascii-scene")).toHaveAttribute("data-reveal", "idle");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("very narrow screens keep the full advice step readable", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 667 });
+  await page.goto("/");
+  await expect(page.getByTestId("journey-pinned")).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Care speaks her language." }).first()).toBeVisible();
 });
 
 test("decorative motion can be paused and the landing makes no microphone requests", async ({ page, context }) => {

@@ -17,6 +17,9 @@ test.describe("Staff loop on a real stack", () => {
     await expect(page.getByTestId("key-banner")).toBeVisible();
     await shotBothViewports(page, "10-landing");
     await page.setViewportSize({ width: 1440, height: 900 });
+    await roles.getByRole("link", { name: "Nurse", exact: true }).click();
+    await expect(page).toHaveURL(/\/nurse$/);
+    await page.goto("/");
     await roles.getByRole("link", { name: "Patient / Kiosk", exact: true }).click();
     await expect(page).toHaveURL(/\/kiosk$/);
   });

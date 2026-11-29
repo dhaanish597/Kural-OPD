@@ -36,13 +36,12 @@ export function LandingJourney() {
   return <section id="journey" className={styles.journey} data-stage={stage} data-beat={beat} aria-labelledby="journey-title">
     <header className={styles.intro}>
       <h2 id="journey-title">Follow the voice.</h2>
-      <p>One fictional intake through the eyes of the patient, the care team and the tools between them.</p>
+      <p>Follow a fictional patient from her first words to a voice note from her doctor.</p>
     </header>
     <div className={styles.track} ref={track} data-testid="journey-track">
       <div className={styles.pinned} ref={pinned} data-testid="journey-pinned">
         <div className={styles.chapter}>
           <div className={styles.chapterCopy} key={stage}>
-            <p className={styles.chapterNumber}>0{stage + 1} <span>/ 06</span></p>
             <h3>{chapter.title}</h3>
             <p>{chapter.detail}</p>
           </div>

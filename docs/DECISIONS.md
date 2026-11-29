@@ -112,3 +112,9 @@ Each entry records a choice made during the build, the alternative rejected, and
 - **Decision:** Use native sticky scrolling, 18 reversible beats and named work cursors anchored to actual fields. The Doctor link enters the existing staff queue and selects an encounter there.
 - **Alternative rejected:** Add an animation dependency, invent a doctor directory or convert the fictional example into a second request path.
 - **Why:** The page demonstrates the real sequence, uses existing authentication, and gives reduced-motion visitors a readable equivalent.
+
+## Landing readability follow-up
+
+- **Decision:** Use larger role links and supporting text, art-only hover and tap reveals, and a thin waveform that follows scroll through the page. Use the static workflow below 351 px so all advice details remain readable.
+- **Alternative rejected:** Retain the floating transcript, add more reveal controls, or squeeze the workflow into the narrow sticky view.
+- **Why:** The role links and explanatory text have clear priority while the artwork and workflow keep their motion where it fits.

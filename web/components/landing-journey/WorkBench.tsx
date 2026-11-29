@@ -1,7 +1,7 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import { CursorOverlay } from "./CursorOverlay";
-import { adviceEn, adviceTa, chapters, correctionTa, sentenceEn, tamilFragments } from "./story";
+import { adviceEn, adviceTa, correctionTa, sentenceEn, tamilFragments } from "./story";
 import styles from "./WorkBench.module.css";
 
 const waveform = [7, 12, 8, 23, 40, 32, 53, 79, 44, 66, 90, 58, 39, 66, 52, 26, 39, 20, 29, 15, 9, 19, 10, 5];
@@ -21,13 +21,12 @@ function Recording() {
       <p className={styles.signalQuote} lang="ta">{tamilFragments.join(" ")}</p>
       <span className={styles.signalEndpoint} data-node="wave-end" />
     </div>
-    <p className={styles.recordingCaption}>Original patient voice <span>Illustrated signal</span></p>
   </div>;
 }
 
 function Transcript({ stage, beat }: { stage: number; beat: number }) {
   return <div className={styles.paper} data-node="transcript">
-    <p className={styles.kicker}>Patient’s words <small>TA</small></p>
+    <p className={styles.kicker}>Patient’s words</p>
     <p className={styles.transcript} lang="ta" aria-label={tamilFragments.join(" ")} data-node="quote">
       {tamilFragments.map((text, index) => <mark key={text} data-node={`fragment-${index}`} data-revealed={stage > 1 || beat >= index} data-selected={stage === 2 || (stage === 1 && index === beat)} data-typing={stage === 1 && index === beat}>{text}</mark>)}
     </p>
@@ -70,20 +69,19 @@ function Confirmation({ beat }: { beat: number }) {
 
 function DoctorCard({ beat }: { beat: number }) {
   return <div className={styles.result} key="summary">
-    <p className={styles.kicker}>Doctor summary <small>EN</small></p>
+    <p className={styles.kicker}>Doctor summary</p>
     <p className={styles.readback} data-node="summary-grid">Cough for two days</p>
     {beat > 0 && <dl className={styles.fields}>
       <Field name="Duration" value="2 days" />
       <Field name="Missed tablet" value="Yesterday" />
     </dl>}
     {beat > 1 && <div className={styles.check} data-node="unclear"><span aria-hidden="true">?</span> Medication name <strong>Unclear</strong></div>}
-    <p className={styles.faint}>Source transcript and audio attached</p>
   </div>;
 }
 
 function Advice({ beat }: { beat: number }) {
   return <div className={styles.result} key="advice">
-    <p className={styles.kicker}>{["Doctor’s original advice", "Tamil advice · draft", "Tamil advice · reviewed"][beat]} <small>{beat === 0 ? "EN" : "TA"}</small></p>
+    <p className={styles.kicker}>{["Doctor’s original advice", "Tamil advice · draft", "Tamil advice · reviewed"][beat]}</p>
     {beat === 0
       ? <p className={styles.readback} data-node="draft">{adviceEn}</p>
       : <p className={styles.correction} lang="ta" data-node="draft">{adviceTa}</p>}
@@ -95,7 +93,7 @@ function Advice({ beat }: { beat: number }) {
 
 function Result({ stage, beat }: { stage: number; beat: number }) {
   switch (stage) {
-    case 1: return <div className={styles.gloss}><p className={styles.kicker}>Example translation <small>EN</small></p><p>{sentenceEn}</p></div>;
+    case 1: return <div className={styles.gloss}><p className={styles.kicker}>English translation</p><p>{sentenceEn}</p></div>;
     case 2: return <Scan beat={beat} />;
     case 3: return <Confirmation beat={beat} />;
     case 4: return <DoctorCard beat={beat} />;
@@ -114,7 +112,7 @@ function AcousticThreads() {
 
 export function WorkBench({ stage, beat }: { stage: number; beat: number }) {
   return <div className={styles.bench} data-testid="journey-bench">
-    <div className={styles.benchHeader}><span>From voice to care</span><p><span className={styles.dot} /> Illustrative patient scenario</p></div>
+    <header className={styles.benchHeader}><span className={styles.dot} /> Example intake</header>
     <div className={styles.workspace} key={stage === 0 ? "recording" : "text"}>
       {stage === 0 ? <Recording /> : <div className={styles.documents}>
         <AcousticThreads />
@@ -122,7 +120,6 @@ export function WorkBench({ stage, beat }: { stage: number; beat: number }) {
         <Result stage={stage} beat={beat} />
       </div>}
     </div>
-    <div className={styles.benchFooter}><span>{chapters[stage].signal}</span>{stage === 0 && <span>Scroll to follow ↓</span>}</div>
     <CursorOverlay stage={stage} beat={beat} />
   </div>;
 }

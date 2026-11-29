@@ -34,3 +34,9 @@ The Temple Dawn image and the repository’s previous landing screenshot were av
 The preview is at `http://127.0.0.1:3210`. Screenshots for all three passes, final captures and the silent browser recording live in the sandbox’s ignored `.landing-evidence/` directory. Real microphone and provider calls, browser coverage beyond Chromium, and physical mobile performance were outside these checks.
 
 Implementation references include [Wispr Flow](https://wisprflow.ai/), [Liquid Cursor Reveal](https://www.framer.com/marketplace/components/liquid-cursor-reveal/), [AI Agent Animation](https://www.framer.com/marketplace/components/ai-agent-animation/), [Agent Cursor Swarm](https://www.framer.com/marketplace/components/agent-cursor-swarm/), [agent-build](https://magnoscg.github.io/agent-build/), [swarm-page-builder](https://github.com/TejasLamba2006/swarm-page-builder), [MDN Canvas compositing](https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Compositing), and [Next.js standalone output](https://nextjs.org/docs/app/api-reference/config/next-config-js/output).
+
+## Readability and motion follow-up
+
+The current hero keeps the illustration reveal on hover and tap. The caption, reveal button and strip below the hero were removed. The larger role buttons remain in the first viewport. Desktop buttons are 94 px tall and the two-row 375 px layout uses 72 px targets. The journey retains its six stages and uses a static version on very narrow screens and with reduced motion.
+
+The nurse and doctor bridge uses the same liquid painter with a separate pair of matching images. The scroll-linked waveform runs from the hero to the closing, and the existing motion control pauses it. Related voice-product references included [Typeless](https://www.typeless.com/) and [Superwhisper](https://superwhisper.com/). The illustrations remain Kural artwork.

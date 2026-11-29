@@ -1,5 +1,14 @@
 # Handoff (written by Claude Code, Sun 29 Nov 2026, about 01:30 IST)
 
+## Landing readability follow-up (29 November 2026)
+
+The local `kural-landing-design` branch now has a cleaner hero, larger role links and supporting copy, a scroll-linked waveform, and a separate art reveal on the care-team bridge. The 375 px journey keeps all six animated stages and the 320 px journey uses the complete readable layout. The existing kiosk and staff destinations are available from the hero.
+
+`npm run build` passed on Node 20. `npm run test:coverage` reported 69 passed and 93.7% web library line coverage. Python 3.12 `pytest --cov=app` reported 95 passed, 2 skipped and 93% coverage. `E2E_BASE_URL=http://127.0.0.1:3210 npm run test:e2e` reported 22 passed and 1 skipped. The skipped browser check calls live providers. Docker was unavailable during this pass. The standalone Node production build serves the same preview URL with the local synthetic API.
+
+The updated preview is at `http://127.0.0.1:3210/`. Updated Playwright screenshots are in `.landing-evidence/refinement-final/`, with the workbench and care bridge captured at 375 and 1440 px. The next handoff is review of this local preview.
+
+
 ## Immersive landing sandbox update (29 November 2026)
 
 Implemented and locally committed the landing transformation on `kural-landing-design` from base `75c9e48`. The work includes the full-width ASCII landscape and liquid reveal, all role entries, the reversible workflow, role and red-flag previews, and an animated close. The standalone web image serves the artwork from `public/`. Main and V0 retain their previous Git tips.

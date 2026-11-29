@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { AsciiScene } from "./AsciiScene";
 import styles from "./LandingCare.module.css";
 
 const ROLES = [
@@ -14,14 +15,14 @@ function PatientPreview() {
   return <div className={styles.patientPreview}>
     <span aria-hidden="true" className={styles.miniMic}>◉</span>
     <p lang="ta">என்ன பிரச்சனைன்னு உங்க வார்த்தையிலேயே சொல்லுங்க.</p>
-    <small>Speak in your own words. Confirm or correct the spoken read-back.</small>
+    <p>Confirm or correct what Kural reads back.</p>
   </div>;
 }
 
 function NursePreview() {
   return <div className={styles.staffPreview}>
     <div className={styles.record}><strong>12</strong><div><b>Example intake</b><small>Cough · two days</small></div><span>Awaiting doctor</span></div>
-    <p>New intakes join the queue. Matching red flags appear in the nurse’s alert list.</p>
+    <p>Red-flag matches appear in the nurse’s alert list.</p>
   </div>;
 }
 
@@ -41,7 +42,7 @@ function TeamBridge() {
       <p>From the kiosk to the nurse’s queue and into the consultation, each person sees the part of the story they need.</p>
     </div>
     <div className={styles.bridge}>
-      <div className={styles.bridgeArt} aria-hidden="true"><div /><div /><div /></div>
+      <AsciiScene kind="bridge" />
       <div className={styles.console}>
         <div className={styles.roleSwitch} role="group" aria-label="Choose a workflow preview">
           {ROLES.map(({ title }, index) => <button key={title} type="button" aria-pressed={index === active} onClick={() => setActive(index)}>{title}</button>)}
@@ -62,7 +63,6 @@ function SafetyPreview() {
     <div className={styles.safetyCopy}>
       <h2 id="safety-title">When the nurse<br />needs to know.</h2>
       <p>A fixed set of red-flag rules checks the transcript and its English gloss. A match interrupts the intake and alerts the nurse for review.</p>
-      <small>Clinical judgment stays with the care team.</small>
     </div>
     <div className={styles.safetyDemo} data-flag={flag}>
       <header><h3>Red-flag rule preview</h3><span>Illustrative examples</span></header>

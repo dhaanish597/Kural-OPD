@@ -28,7 +28,7 @@
 }
 
 .intro h2 { font-size: clamp(52px, 7.2vw, 105px); line-height: .9; margin: 0; }
-.intro > p { color: var(--muted); max-width: 29ch; font-size: 15px; line-height: 1.55; margin: 0 0 2px; }
+.intro > p { color: var(--muted); max-width: 30ch; font-size: clamp(17px, 1.45vw, 21px); line-height: 1.5; margin: 0 0 2px; }
 .track { height: calc(clamp(520px, 80svh, 720px) + 285svh); }
 
 .pinned {
@@ -44,11 +44,9 @@
 
 .chapter { display: grid; gap: clamp(30px, 6vh, 62px); align-self: center; }
 .chapterCopy { min-height: clamp(225px, 25vh, 285px); animation: chapter-enter .36s both; }
-.chapterNumber, .stepIndex { color: var(--rust); font: 700 12px/1.1 ui-monospace, monospace; letter-spacing: .11em; }
-.chapterNumber { margin: 0 0 21px; }
-.chapterNumber span { color: var(--muted); font-weight: 400; }
+.stepIndex { color: var(--rust); font: 700 14px/1.2 ui-monospace, monospace; }
 .chapter h3 { font-size: clamp(38px, 4.3vw, 68px); line-height: .99; margin: 0 0 18px; }
-.chapterCopy > p:last-child { color: var(--muted); font-size: 15px; line-height: 1.6; max-width: 32ch; margin: 0; }
+.chapterCopy > p:last-child { color: var(--muted); font-size: clamp(17px, 1.4vw, 20px); line-height: 1.5; max-width: 32ch; margin: 0; }
 
 .rail {
   position: relative;
@@ -63,14 +61,14 @@
 .rail::before { background: var(--rule); }
 .rail::after { background: var(--rust); transform: scaleY(var(--progress)); transform-origin: top; }
 
-.rail li { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; font-size: 12px; line-height: 1.25; color: var(--muted); }
+.rail li { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; font-size: 15px; line-height: 1.25; color: var(--muted); }
 .rail li[aria-current="step"] { color: var(--ink); font-weight: 700; }
 .railPoint { width: 11px; height: 11px; flex: 0 0 11px; border: 1px solid #87988b; border-radius: 50%; background: var(--paper); }
 .rail li[data-reached="true"] .railPoint { border-color: var(--rust); }
 .rail li[aria-current="step"] .railPoint { background: var(--rust); box-shadow: inset 0 0 0 2px var(--paper); }
 
 .readable { border-bottom: 1px solid var(--rule); }
-.readable summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; cursor: pointer; font-size: 14px; font-weight: 700; }
+.readable summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; cursor: pointer; font-size: 17px; font-weight: 700; }
 .readable summary::-webkit-details-marker { display: none; }
 .readable summary span { font-size: 22px; font-weight: 400; }
 .readable[open] summary span { transform: rotate(45deg); }
@@ -79,7 +77,7 @@
 .textSteps { margin: 0; padding: 0; list-style: none; }
 .textSteps li { display: grid; grid-template-columns: 40px 1fr; border-top: 1px solid var(--rule); padding: 22px 0; gap: 8px; }
 .textSteps h3 { margin: 0 0 7px; font: 400 clamp(23px, 2.5vw, 34px)/1.15 Georgia, serif; }
-.textSteps p { margin: 5px 0 0; color: var(--muted); font-size: 15px; line-height: 1.55; max-width: 69ch; }
+.textSteps p { margin: 5px 0 0; color: var(--muted); font-size: clamp(17px, 1.4vw, 20px); line-height: 1.55; max-width: 69ch; }
 .textSteps p:last-child { color: var(--ink); }
 .stepIndex { padding-top: 6px; }
 
@@ -98,21 +96,23 @@
 @media (max-width: 680px) {
   .intro { align-items: start; flex-direction: column; gap: 14px; padding-bottom: 30px; }
   .intro h2 { font-size: clamp(48px, 10.9vw, 70px); }
-  .intro > p { font-size: 14px; max-width: 36ch; margin: 0; }
+  .intro > p { max-width: 34ch; margin: 0; }
   .track { height: calc(585px + 255svh); }
   .pinned { grid-template-columns: 1fr; top: 10px; min-height: 0; gap: 10px; align-items: start; }
   .chapter { gap: 8px; }
-  .chapterCopy { min-height: 124px; }
-  .chapterNumber { margin-bottom: 6px; font-size: 10px; }
+  .chapterCopy { min-height: 118px; }
   .chapter h3 { font-size: clamp(31px, 8.2vw, 43px); margin-bottom: 7px; text-wrap: initial; }
-  .chapterCopy > p:last-child { font-size: 13px; line-height: 1.4; max-width: 48ch; }
-  .rail { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; margin-bottom: 3px; }
-  .rail li { flex-direction: column; align-items: center; gap: 5px; min-height: 34px; font-size: clamp(8px, 2.35vw, 10px); text-align: center; text-wrap: balance; }
+  .chapterCopy > p:last-child { font-size: 16px; line-height: 1.4; max-width: 40ch; }
+  .rail { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; min-height: 40px; margin-bottom: 3px; }
+  .rail li { flex-direction: column; align-items: center; gap: 6px; font-size: 14px; text-align: center; white-space: nowrap; }
+  .rail li:not([aria-current="step"]) span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .rail::before, .rail::after { inset: 5px 8.3% auto; height: 1px; width: auto; }
   .rail::after { transform: scaleX(var(--progress)); transform-origin: left; }
+  .rail li:first-child span:last-child { align-self: start; }
+  .rail li:last-child span:last-child { align-self: end; }
 }
 
-@media (prefers-reduced-motion: reduce), (max-height: 580px), (max-width: 680px) and (max-height: 620px) {
+@media (prefers-reduced-motion: reduce), (max-width: 350px), (max-height: 580px), (max-width: 680px) and (max-height: 637px) {
   .track, .readable { display: none; }
   .static { display: block; }
 }
