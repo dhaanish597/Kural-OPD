@@ -4,7 +4,7 @@ Voice-first Tamil and Tanglish outpatient (OPD) intake so the doctor hears the p
 
 - **Theme:** Healthcare access
 - **State:** Tamil Nadu
-- **Live link:** [TODO: add deployed HTTPS URL after Phase 5.2]
+- **Live link:** https://kural-opd.vercel.app (kiosk: https://kural-opd.vercel.app/kiosk, nurse queue: https://kural-opd.vercel.app/nurse). Free hosting; if the API has been idle, the first request can take up to a minute.
 - **3-minute demo video:** [TODO: add unlisted YouTube URL after Phase 7]
 
 ## The Problem

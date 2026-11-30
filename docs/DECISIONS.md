@@ -142,3 +142,9 @@ Each entry records a choice made during the build, the alternative rejected, and
 - **Decision:** Encounters still `IN_PROGRESS` at the kiosk are listed in a compact "At the kiosk now" group below the patients who are ready for a doctor. Red flags stay pinned above both.
 - **Alternative rejected:** One list in server order, where unfinished or abandoned kiosk sessions pushed waiting patients below the fold.
 - **Why:** The nurse's first question is who needs a doctor next. Kiosk sessions stay visible and clickable, just not in the way.
+
+## 24. Hosting: Vercel for the web app, Render free for the API, Neon for the database
+
+- **Decision:** The Next.js app runs on Vercel (functions pinned to `sin1`, Singapore). The FastAPI image runs on Render's free web service in Singapore, built from `api/Dockerfile`. The database is the Neon project in `ap-southeast-1`. Keys are set as Render environment variables from the local `.env` and never committed. A GitHub Actions job (`.github/workflows/keep-warm.yml`) pings `/api/health` every 10 minutes so the free API does not sleep.
+- **Alternative rejected:** Cloud Run (every billing account on this login shows Closed), Cloudflare Containers (paid plan), Koyeb (card and a hold), Hugging Face Spaces (no Docker port control we need), and Render for both services (two cold starts instead of one).
+- **Why:** Everything is free and HTTPS (the browser mic needs it). Putting the Vercel functions, the API and the database in the same region keeps each turn to one short hop: measured from this machine, `x-vercel-id: bom1::sin1` and a full spoken turn through the live link returned 200 in 4.8 s for a 9.7 s clip. Render's free plan sleeps after 15 minutes idle; the pinger covers that, but GitHub may delay scheduled runs, so a first request can still be slow.
