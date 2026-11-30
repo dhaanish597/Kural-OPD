@@ -204,3 +204,11 @@ The isolated `kural-landing-design` sandbox has a new warm landing and procedura
 - Keep-warm: `.github/workflows/keep-warm.yml`, every 10 min; first manual run succeeded in 10 s.
 - Not done: phone test on mobile data (human), 10 live intakes and `docs/USAGE.md`, clean-clone check re-run after the redesign.
 - Render free hours (750 per workspace per month) are shared with the CivicPulse service; the month resets on 1 Dec.
+
+## Phone test over USB, Mon 30 Nov 2026 (13:00 to 14:00 IST)
+
+- Device: Samsung SM-E156B, Android 14, Chrome 158, on Wi-Fi, live link https://kural-opd.vercel.app/kiosk. Driven over adb and Chrome DevTools; the mic input was replaced by Sarvam TTS patient clips (male voice `anand`), so the real phone mic and a human voice were NOT tested. Everything else was real: phone browser, network, Vercel, Render, Neon, Sarvam, Groq.
+- Found and fixed: (1) one-word answers ("சரி", "ஆண்", "இல்ல") measured 300 to 350 ms above the speech threshold, under the 400 ms minimum, so the kiosk recorded until 90 s (d39ca54, minimum now 150 ms). (2) On the 384x699 screen the consent question pushed the mic below the fold (d39ca54, phone sizes 28 px text, 210 px mic; mic now at 510 to 654 px with no scroll). (3) "சரி, எல்லாம் சரியாயிருக்கு" at the read-back once got no confirm from Groq (18485b4, deterministic yes). (4) TTS for all 92 fixed prompts pre-generated into the Neon cache.
+- Final run after the fixes: full intake (consent, name, complaint, medicines, allergies, conditions, read-back) reached DONE with a token in 7 turns; "நெஞ்சு வலிக்குது, இடது கை வலிக்குது" escalated on the first answer. Server time per turn as seen from the phone 1.9 to 3.7 s; tap to reply 4.0 to 7.9 s including the clip and the 1.1 s end-of-speech wait.
+- Test encounters from these runs (Murugan, tokens 3 to 5, and three red-flag rows) are in the live nurse queue; not deleted.
+- Still to do by a human: one intake with a real voice on the phone mic, and one on mobile data with Wi-Fi off.
