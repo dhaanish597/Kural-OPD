@@ -1,14 +1,13 @@
 from __future__ import annotations
 
-import re
 import secrets
+from collections.abc import Sequence
 from uuid import UUID
 
 from pydantic import BaseModel, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.services.advice_checks import negation_issues, unit_issues
 from app.audio.convert import to_wav16k
 from app.config import Settings
 from app.db.models import Encounter
@@ -16,24 +15,9 @@ from app.domain.domain_terms import KEYTERMS
 from app.domain.prompts import ADVICE_SYSTEM_PROMPT
 from app.providers.base import ProviderError, Providers
 from app.providers.llm_router import LLMRouter
+from app.services.advice_fidelity import advice_user_message, verify_advice_fidelity
 from app.services.tts_cache import speak_cached
 from app.services.usage import record_usage
-
-NUMBER_RE = re.compile(r"\b\d+(?:\.\d+)?\b")
-WORD_RE = re.compile(r"\b[A-Za-z][A-Za-z0-9-]{3,}\b")
-
-FREQ_WORD_NUMBERS = {"once": "1", "twice": "2", "thrice": "3"}
-COMMON_NON_DRUG_WORDS = {
-    "take", "after", "before", "food", "meal", "meals", "days", "daily", "morning",
-    "night", "evening", "water", "warm", "tablet", "tablets", "capsule", "capsules",
-    "syrup", "drops", "once", "twice", "thrice", "times", "avoid", "rest", "drink",
-    "please", "return", "come", "back", "clinic", "hospital", "doctor", "hours",
-    "hour", "week", "weeks", "fever", "pain", "cough", "cold", "headache", "with",
-    "without", "empty", "stomach", "continue", "stop", "regular", "normal", "plenty",
-    "fluids", "check", "again", "next", "visit", "immediately", "emergency", "salt",
-    "sugar", "spicy", "oily", "sleep", "well", "your", "this", "that", "from", "into",
-    "every", "each", "both", "half", "full", "dose", "doses", "medicine", "medicines",
-}
 
 
 class AdviceSafetyError(Exception):
@@ -65,88 +49,6 @@ class AdviceSendResponse(BaseModel):
 class PublicAdviceResponse(BaseModel):
     advice_ta: str
     audio_id: str | None
-
-
-def _extract_numbers(text: str) -> set[str]:
-    return {m.group(0) for m in NUMBER_RE.finditer(text)}
-
-
-def _allowed_source_numbers(advice_en: str) -> set[str]:
-    nums = _extract_numbers(advice_en)
-    lower = advice_en.lower()
-    for word, digit in FREQ_WORD_NUMBERS.items():
-        if re.search(rf"\b{word}\b", lower):
-            nums.add(digit)
-    return nums
-
-
-def _extract_drug_tokens(text: str) -> set[str]:
-    tokens: set[str] = set()
-    for match in WORD_RE.finditer(text):
-        word = match.group(0)
-        low = word.lower()
-        if low in COMMON_NON_DRUG_WORDS:
-            continue
-        if word[0].isupper() or low in {k.lower() for k in KEYTERMS}:
-            tokens.add(low)
-    return tokens
-
-
-def _tamil_issues(
-    advice_en: str, advice_ta: str, allowed_nums: set[str], src_drugs: set[str]
-) -> list[str]:
-    issues: list[str] = []
-    src_nums = _extract_numbers(advice_en)
-    ta_nums = _extract_numbers(advice_ta)
-
-    missing_nums = sorted(src_nums - ta_nums)
-    if missing_nums:
-        issues.append(f"Missing numbers in Tamil advice: {', '.join(missing_nums)}")
-
-    extra_ta_nums = sorted(ta_nums - allowed_nums)
-    if extra_ta_nums:
-        issues.append(f"Unrequested numbers added in Tamil advice: {', '.join(extra_ta_nums)}")
-
-    ta_lower = advice_ta.lower()
-    missing_drugs = sorted(d for d in src_drugs if d not in ta_lower)
-    if missing_drugs:
-        issues.append(f"Missing drug names in Tamil advice: {', '.join(missing_drugs)}")
-
-    extra_ta_drugs = sorted(_extract_drug_tokens(advice_ta) - src_drugs)
-    if extra_ta_drugs:
-        issues.append(f"Unrequested drug names added in Tamil advice: {', '.join(extra_ta_drugs)}")
-    return issues
-
-
-def _back_translation_issues(
-    back_translation_en: str, allowed_nums: set[str], src_drugs: set[str]
-) -> list[str]:
-    issues: list[str] = []
-    extra_bt_nums = sorted(_extract_numbers(back_translation_en) - allowed_nums)
-    if extra_bt_nums:
-        issues.append(f"Unrequested numbers in back-translation: {', '.join(extra_bt_nums)}")
-    extra_bt_drugs = sorted(_extract_drug_tokens(back_translation_en) - src_drugs)
-    if extra_bt_drugs:
-        issues.append(f"Unrequested drug names in back-translation: {', '.join(extra_bt_drugs)}")
-    return issues
-
-
-def verify_advice_fidelity(
-    advice_en: str,
-    advice_ta: str,
-    back_translation_en: str | None = None,
-) -> list[str]:
-    """Check that all drug names and numbers survive unchanged and none are invented."""
-    allowed_nums = _allowed_source_numbers(advice_en)
-    src_drugs = _extract_drug_tokens(advice_en)
-    issues = [
-        *_tamil_issues(advice_en, advice_ta, allowed_nums, src_drugs),
-        *unit_issues(advice_en, advice_ta),
-        *negation_issues(advice_en, advice_ta),
-    ]
-    if back_translation_en:
-        issues = [*issues, *_back_translation_issues(back_translation_en, allowed_nums, src_drugs)]
-    return issues
 
 
 def _strip_em_dash(text: str) -> str:
@@ -207,13 +109,13 @@ class AdviceService:
         return stt_res.transcript.strip()
 
     async def _translate(
-        self, db: Session, encounter_id: UUID, text_en: str
+        self, db: Session, encounter_id: UUID, text_en: str, issues: Sequence[str] = ()
     ) -> tuple[str, str]:
         """Ask the LLM for Tamil advice and an English back-translation."""
         router = self._router(db, encounter_id)
         raw, _, _ = await router.json(
             ADVICE_SYSTEM_PROMPT,
-            f"Doctor advice (English): {text_en}",
+            advice_user_message(text_en, issues),
             AdviceDraftLLM,
         )
         try:
@@ -242,6 +144,11 @@ class AdviceService:
 
             advice_ta, back_en = await self._translate(db, enc.id, text_en)
             issues = verify_advice_fidelity(text_en, advice_ta, back_en)
+            if issues:
+                # One repair attempt, telling the LLM what failed (for example a drug name in
+                # Tamil letters). The check still decides; the doctor sees any issues left.
+                advice_ta, back_en = await self._translate(db, enc.id, text_en, issues)
+                issues = verify_advice_fidelity(text_en, advice_ta, back_en)
             # Only the draft source is stored. advice_ta is the SENT text the patient page shows.
             enc.advice_en = text_en
             db.commit()

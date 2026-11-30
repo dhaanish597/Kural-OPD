@@ -11,11 +11,14 @@ interface AdviceReviewProps {
   draft: AdviceDraft;
 }
 
-function SafetyBlocker({ issues }: { issues: string[] }) {
+function SafetyBlocker({ issues, edited }: { issues: string[]; edited: boolean }) {
   if (issues.length === 0) return null;
+  const heading = edited
+    ? "The draft had these issues. Your edit is checked again when you send."
+    : "Send blocked: drug or number mismatch";
   return (
     <div role="alert" data-testid="safety-blocker" className="rounded-2xl border-l-[6px] border-alarm bg-cream px-4 py-3 text-pine">
-      <p className="font-bold text-alarm">Send blocked: drug or number mismatch</p>
+      <p className="font-bold text-alarm">{heading}</p>
       <ul className="mt-1 list-disc pl-5 text-sm font-semibold">
         {issues.map((issue) => (
           <li key={issue}>{issue}</li>
@@ -66,7 +69,7 @@ export function AdviceReview({ advice, draft }: AdviceReviewProps) {
       </div>
 
       <BackTranslation text={draft.back_translation_en} />
-      <SafetyBlocker issues={draft.safety_issues} />
+      <SafetyBlocker issues={draft.safety_issues} edited={gate.tamilEdited} />
       <SendGateNote gate={gate} />
 
       <button

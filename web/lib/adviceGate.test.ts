@@ -33,6 +33,16 @@ describe("sendGate", () => {
     expect(sendGate({ ...DRAFT, can_send: false }, DRAFT.advice_en, DRAFT.advice_ta).canSend).toBe(false);
   });
 
+  it("allows sending once the doctor edits a flagged draft, since the server re-checks on send", () => {
+    const flagged = { ...DRAFT, advice_ta: "பராசெடமோல் 650 தினமும் 3 வேளை", can_send: false };
+    expect(sendGate(flagged, DRAFT.advice_en, flagged.advice_ta).canSend).toBe(false);
+    expect(sendGate(flagged, DRAFT.advice_en, DRAFT.advice_ta)).toEqual({
+      canSend: true,
+      reason: null,
+      tamilEdited: true,
+    });
+  });
+
   it("allows an edited Tamil text but marks it as edited", () => {
     const gate = sendGate(DRAFT, DRAFT.advice_en, `${DRAFT.advice_ta}.`);
     expect(gate).toEqual({ canSend: true, reason: null, tamilEdited: true });
