@@ -194,3 +194,13 @@ Design work is in `/Users/dhaanish/Documents/kural-opd-design-sandbox` on `kural
 ## ASCII landing iteration, 29 Nov 2026
 
 The isolated `kural-landing-design` sandbox has a new warm landing and procedural interactive ASCII scene. See `docs/design/ASCII_LANDING_REVIEW.md` for research, three visual passes, test results and remaining limitations. Preview `http://127.0.0.1:3107/` was started with the API deliberately unreachable; it is not a live voice test. Production build passed; browser suite 7 passed, 4 real-stack tests skipped; Vitest 69 passed. Original checkout, backend and clinical interfaces were not modified. Do not push, merge or deploy. Next: user review of the landing and, if desired, low-end Android and live-stack checks with authorization.
+
+## Deploy, Mon 30 Nov 2026 (13:00 IST)
+
+- Live: https://kural-opd.vercel.app (Vercel project `kural-opd`, root `web`, functions `sin1`, Git-connected so every push to `main` redeploys). API: https://kural-opd-api.onrender.com (Render `srv-dc6iehc9v7es73e0o4n0`, free, Singapore, Docker from `api/`, auto-deploy on `main`). DB: Neon `ap-southeast-1`. DECISIONS 24.
+- Keys were passed from `.env` to Render as env vars by script, never printed. Vercel only holds `API_INTERNAL_URL` and `PUBLIC_BASE_URL` (both public).
+- Checks run: live `/api/health` gave `{"status":"ok","db":true,"providers":{"stt":true,"tts":true,"llm":"groq"}}`, `x-vercel-id: bom1::sin1::...`; `/`, `/kiosk`, `/nurse` all 200 in under 0.8 s; a real spoken turn (`eval/audio/live_consent_check.wav`, 9.7 s) through the live link returned 200 in 4.8 s and moved CONSENT to INTAKE/name_age with audio.
+- Neon seeded from the host with `scripts/seed_demo.py` (3 synthetic encounters). One empty `IN_PROGRESS` row from that smoke test sits in "At the kiosk now".
+- Keep-warm: `.github/workflows/keep-warm.yml`, every 10 min; first manual run succeeded in 10 s.
+- Not done: phone test on mobile data (human), 10 live intakes and `docs/USAGE.md`, clean-clone check re-run after the redesign.
+- Render free hours (750 per workspace per month) are shared with the CivicPulse service; the month resets on 1 Dec.
