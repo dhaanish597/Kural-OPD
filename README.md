@@ -5,7 +5,7 @@ Voice-first Tamil and Tanglish outpatient (OPD) intake so the doctor hears the p
 - **Theme:** Healthcare access
 - **State:** Tamil Nadu
 - **Live link:** https://kural-opd.vercel.app (kiosk: https://kural-opd.vercel.app/kiosk, nurse queue: https://kural-opd.vercel.app/nurse). Free hosting; if the API has been idle, the first request can take up to a minute.
-- **3-minute demo video:** [TODO: add unlisted YouTube URL after Phase 7]
+- **3-minute demo video:** https://youtu.be/_OCkiFwhTIM
 
 ## The Problem
 
@@ -19,7 +19,10 @@ In Tamil Nadu outpatient clinics, patients describe symptoms in spoken Tamil or 
 
 ## How Often and How Many?
 
-[TODO: add sourced Tamil Nadu PHC/hospital counts and OPD visit volumes from Phase 8 market research.]
+- About 6.5 lakh outpatients a day in Tamil Nadu government facilities (TN Health and Family Welfare Dept Policy Note 2020-21).
+- 2,317 primary and urban primary health centres, plus 8,713 health sub-centres (TN Health Dept Policy Note 2023-24).
+- Every OPD visit needs a history, so the intake happens on every visit, not once.
+- At ₹4 per intake over 300 working days, Tamil Nadu government OPDs alone come to about ₹78 crore a year (our calculation, not a sourced figure).
 
 ## Why Now, Why Voice?
 
@@ -29,7 +32,11 @@ In Tamil Nadu outpatient clinics, patients describe symptoms in spoken Tamil or 
 
 ## Alternatives People Use Today
 
-[TODO: add sourced workarounds from Phase 8 research. We did not run a clinic field session, so nothing here is observed by us.]
+- The patient tells the doctor in Tamil during a short consultation, and the doctor writes a quick English note.
+- A family member or the nurse translates or fills a paper form for the patient.
+- Advice is handed over as English text on a prescription slip, which many patients cannot read.
+
+We did not run a clinic field session, so these are common practices, not observations of ours.
 
 ## What Kural OPD Does
 
@@ -66,11 +73,11 @@ From `docs/EVALUATION.md` (verified on 2026-11-29):
 | Red-flag lexicon (`eval/redflag_cases.jsonl`, 52 cases) | 100.0% recall, 100.0% precision | `api/.venv/bin/python scripts/eval_redflags.py` |
 | Live extraction: Gemini (`gemini-3.5-flash-lite`, 26 cases / 31 checks) | 30/31 (96.8%); the miss was a Gemini HTTP 503, not a wrong answer | `api/.venv/bin/python scripts/eval_extraction.py` |
 | Live extraction: Groq (`openai/gpt-oss-20b`, low reasoning effort, 26 cases / 31 checks) | 31/31 (100.0%) | `api/.venv/bin/python scripts/eval_extraction.py` |
-| STT CER/WER on our own simulated-test recordings (`eval/audio/field/labels.jsonl`) | [TODO: run after simulated tests] | `api/.venv/bin/python scripts/eval_stt.py` |
+| STT CER/WER on our own simulated-test recordings (`eval/audio/field/labels.jsonl`) | Not measured yet: no labelled recordings in the repo | `api/.venv/bin/python scripts/eval_stt.py` |
 
 ## Usage and Cost per Intake
 
-[TODO: generate `docs/USAGE.md` after 10 live intakes via `api/.venv/bin/python scripts/usage_report.py`.]
+Estimated cost is about ₹2.40 per 10-question intake: speech to text ₹0.74, Tamil voice replies ₹0.60, LLM extraction ₹0.25 or less, advice voice note ₹0.80 (estimate at ₹85 per USD, not a measured bill). Every provider call writes a `usage_events` row, and `api/.venv/bin/python scripts/usage_report.py` turns those rows into a per-intake report.
 
 Verified provider rates with source links are recorded in `docs/PROVIDERS.md`.
 
@@ -83,10 +90,6 @@ docker compose up --build
 ```
 
 Open `http://localhost:3000` (landing), `http://localhost:3000/kiosk`, and `http://localhost:3000/nurse`. Without `.env`, the UI shows a bilingual "Voice keys not set" banner and `/api/health` returns `status: "ok"`. Copy `.env.example` to `.env` and add your Sarvam, Gemini, and Groq keys for live voice intake.
-
-## How It Was Built by Voice
-
-[TODO: add Wispr Flow start/end screenshots and word count summary from `docs/BUILD_BY_VOICE.md`.]
 
 ## Prior Work Disclosure
 
