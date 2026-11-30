@@ -7,8 +7,10 @@ import unicodedata
 
 from app.domain.extraction import ExtractionResult
 
-YES_WORDS = {"ஆமா", "சரி", "yes", "ok", "okay", "aama", "sari"}
+YES_WORDS = {"ஆமா", "சரி", "சரியாயிருக்கு", "yes", "ok", "okay", "correct", "aama", "sari"}
 NO_WORDS = {"இல்ல", "வேண்டாம்", "no", "illa"}
+# Words that only reinforce a yes ("சரி, எல்லாம் சரியாயிருக்கு"). On their own they are not an answer.
+AFFIRMING_WORDS = {"எல்லாம்", "தான்", "இருக்கு", "everything", "all", "is", "fine", "right"}
 ROMAN_TAMIL_WORDS = {"aama", "sari", "illa"}
 # Hesitation sounds, including stretched ones ("ம்ம்ம்", "hmmm"): a miss, with no LLM call.
 _FILLER = re.compile(r"^(?:(?:ம்)+|ஹ்(?:ம்)+|ஆ+|h?m+|u+[hm]*|a+h+|e+r+)$")
@@ -28,7 +30,7 @@ _TAMIL = range(0x0B80, 0x0C00)
 
 
 def _answer(words: list[str]) -> str | None:
-    if words and all(w in YES_WORDS for w in words):
+    if any(w in YES_WORDS for w in words) and all(w in YES_WORDS | AFFIRMING_WORDS for w in words):
         return "yes"
     if words and all(w in NO_WORDS for w in words):
         return "no"

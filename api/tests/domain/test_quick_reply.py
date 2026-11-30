@@ -23,6 +23,20 @@ def test_yes_and_no_words_at_readback_set_confirm() -> None:
     assert quick_yes_no("இல்ல", "READBACK").confirm == "no"
 
 
+def test_yes_with_affirming_words_at_readback_is_yes() -> None:
+    # Phone test, Mon 30 Nov: the LLM once returned no confirm for this exact transcript.
+    assert quick_yes_no("சரி, எல்லாம் சரியாயிருக்கு.", "READBACK").confirm == "yes"
+    assert quick_yes_no("ஆமா, சரி தான்", "READBACK").confirm == "yes"
+    assert quick_yes_no("Yes, everything is correct", "READBACK").confirm == "yes"
+
+
+def test_yes_mixed_with_a_correction_or_a_no_still_goes_to_the_llm() -> None:
+    assert quick_yes_no("சரி, ஆனா 5 நாளா", "READBACK") is None
+    assert quick_yes_no("இல்ல, எல்லாம் சரியாயிருக்கு", "READBACK") is None
+    assert quick_yes_no("எல்லாம் இருக்கு", "READBACK") is None
+    assert quick_yes_no("yes but not the fever", "READBACK") is None
+
+
 def test_anything_else_goes_to_the_llm() -> None:
     assert quick_yes_no("சரி ஆனா ஒரு கேள்வி", "CONSENT") is None
     assert quick_yes_no("ஆமா இல்ல", "READBACK") is None
