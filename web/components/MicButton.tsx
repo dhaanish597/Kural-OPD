@@ -106,7 +106,7 @@ export function MicButton({ visualState, level, disabled, onPress }: MicButtonPr
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <div className="relative grid h-[260px] w-[260px] place-items-center sm:h-[340px] sm:w-[340px]">
+      <div className="relative grid h-[210px] w-[210px] place-items-center sm:h-[340px] sm:w-[340px]">
         <VoiceRing state={visualState} history={history} />
         <button
           type="button"
@@ -115,7 +115,7 @@ export function MicButton({ visualState, level, disabled, onPress }: MicButtonPr
           disabled={disabled || visualState === "thinking"}
           aria-label={label.aria}
           onClick={onPress}
-          className={`relative z-10 grid h-40 w-40 place-items-center rounded-full transition-[transform,background-color] duration-150 active:scale-95 motion-reduce:transition-none sm:h-52 sm:w-52 ${DISC[visualState]} ${FOCUS_RING_STAGE}`}
+          className={`relative z-10 grid h-36 w-36 place-items-center rounded-full transition-[transform,background-color] duration-150 active:scale-95 motion-reduce:transition-none sm:h-52 sm:w-52 ${DISC[visualState]} ${FOCUS_RING_STAGE}`}
         >
           <MicIcon visualState={visualState} />
         </button>

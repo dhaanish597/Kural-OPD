@@ -19,7 +19,7 @@ export function Captions({ text, heardText, lang, asHeading = false }: CaptionsP
     <section aria-live="polite" aria-atomic="true" className="flex w-full max-w-3xl flex-col items-center gap-6">
       <Spoken
         lang={lang}
-        className={`text-balance text-[32px] font-semibold leading-[1.45] text-cream sm:text-[44px] ${
+        className={`text-balance text-[28px] font-semibold leading-[1.35] text-cream sm:text-[44px] sm:leading-[1.45] ${
           lang === "ta" ? "font-tamil-serif" : "font-serif tracking-[-0.02em]"
         }`}
       >

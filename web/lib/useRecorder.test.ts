@@ -134,4 +134,45 @@ describe("useRecorder", () => {
     expect(onBlob).toHaveBeenCalledTimes(1);
     expect(stopTrack).toHaveBeenCalledTimes(1);
   });
+
+  it("auto-stops after a one-word answer like சரி (about 300 ms of speech), not at maxMs", async () => {
+    const onBlob = vi.fn();
+    const { result } = renderHook(() => useRecorder({ silenceMs: 1100, maxMs: 90000, onBlob }));
+
+    await act(async () => {
+      await result.current.start();
+    });
+
+    // Measured on the phone test: "சரி" gives 300 to 350 ms above the threshold.
+    mockRmsValue = 0.08;
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    mockRmsValue = 0.002;
+    act(() => {
+      vi.advanceTimersByTime(1200);
+    });
+
+    expect(onBlob).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not stop on a click shorter than the minimum speech length", async () => {
+    const onBlob = vi.fn();
+    const { result } = renderHook(() => useRecorder({ silenceMs: 1100, maxMs: 90000, onBlob }));
+
+    await act(async () => {
+      await result.current.start();
+    });
+
+    mockRmsValue = 0.08;
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    mockRmsValue = 0.002;
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+
+    expect(onBlob).not.toHaveBeenCalled();
+  });
 });

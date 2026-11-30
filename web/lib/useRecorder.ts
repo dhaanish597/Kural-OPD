@@ -97,8 +97,15 @@ function beginCapture(
   recorder.start();
 }
 
+/**
+ * Speech needed before silence can end a turn. One-word answers like "சரி" or "இல்ல" give only
+ * 300 to 350 ms above the threshold (measured on the phone test), so 400 ms left them recording
+ * until maxMs. 150 ms still ignores a click or tap noise.
+ */
+export const MIN_SPEECH_MS = 150;
+
 export function useRecorder(opts: UseRecorderOptions): UseRecorderResult {
-  const { silenceMs = 1500, maxMs = 90000, rmsThreshold = 0.015, minSpeechMs = 400 } = opts;
+  const { silenceMs = 1500, maxMs = 90000, rmsThreshold = 0.015, minSpeechMs = MIN_SPEECH_MS } = opts;
   const [state, setState] = useState<RecorderState>("idle");
   const onBlobRef = useRef(opts.onBlob);
   onBlobRef.current = opts.onBlob;
