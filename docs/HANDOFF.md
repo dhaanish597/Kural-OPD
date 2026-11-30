@@ -1,5 +1,26 @@
 # Handoff (updated by Claude Code, Mon 30 Nov 2026)
 
+## 0b. Mon 30 Nov evening: demo video rendered, not yet uploaded
+
+- **File:** `video/Kural-OPD-demo.mp4` (local only, `video/` is in `.git/info/exclude`). 178.3 s, 1920x1080, 30 fps.
+  YouTube title and description: `video/youtube.txt`. Rebuild: `node video/record.mjs`, then
+  `python3.12 video/translations.py` and `node video/compose.mjs`.
+- **How it was recorded:** the repo code on local Docker (project `kural-video`; Docker Hub and PyPI timed out, so
+  the 29 Nov API image was reused with `api/app` mounted read-only, same dependencies; web image built fresh).
+  Fresh local database. Neon and the live deploy were not written to.
+- **Checked:** frames reviewed every 5 s, decode pass clean, loudness -16.2 LUFS, final audio transcribed locally.
+  **Not checked:** nobody has listened to it.
+- **Live health at 19:30 IST:** first `/api/health` through Vercel returned **502** while Render woke (34 s direct),
+  then 200 three times. `keep-warm.yml` has run only once (manual, 07:42Z); its 10 minute schedule has not fired.
+  An outside uptime pinger is needed (human creates the account).
+- **Bugs found while recording (not fixed):**
+  1. At the read-back, "no" plus the fix in one sentence gets "I did not hear that". Only the two-step form works.
+  2. After a correction, "சரி, எல்லாம் சரியா இருக்கு" once got "I did not hear that"; plain "சரி" worked.
+  3. Dictated "six hundred and fifty" is transcribed as words, the safety check blocks Send, and the one repair
+     draft came back as garbled romanised Tamil. Typed digits drafted correctly 5 of 5.
+- **Still blank, human only:** video URL in README, Wispr Flow stats in `BUILD_BY_VOICE.md`, other README TODOs.
+- **Next step:** watch the video with sound, upload (public or unlisted), add the URL to README, submit before 23:59 IST.
+
 ## 0a. Mon 30 Nov: design merge and app-screen redesign (branch `design/app-screens`)
 
 - **Where the Codex design was:** worktree `../kural-opd-design-sandbox`, branch `kural-landing-design`

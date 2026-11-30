@@ -148,3 +148,10 @@ Each entry records a choice made during the build, the alternative rejected, and
 - **Decision:** The Next.js app runs on Vercel (functions pinned to `sin1`, Singapore). The FastAPI image runs on Render's free web service in Singapore, built from `api/Dockerfile`. The database is the Neon project in `ap-southeast-1`. Keys are set as Render environment variables from the local `.env` and never committed. A GitHub Actions job (`.github/workflows/keep-warm.yml`) pings `/api/health` every 10 minutes so the free API does not sleep.
 - **Alternative rejected:** Cloud Run (every billing account on this login shows Closed), Cloudflare Containers (paid plan), Koyeb (card and a hold), Hugging Face Spaces (no Docker port control we need), and Render for both services (two cold starts instead of one).
 - **Why:** Everything is free and HTTPS (the browser mic needs it). Putting the Vercel functions, the API and the database in the same region keeps each turn to one short hop: measured from this machine, `x-vercel-id: bom1::sin1` and a full spoken turn through the live link returned 200 in 4.8 s for a 9.7 s clip. Render's free plan sleeps after 15 minutes idle; the pinger covers that, but GitHub may delay scheduled runs, so a first request can still be slow.
+
+## 25. Demo video: scripted screen capture of the real app, synthetic patient, cloned narration
+
+- **Decision:** A script drives the running app in Chromium, feeds scripted Sarvam TTS patient clips into the browser mic, and edits the capture with ffmpeg. Narration and the doctor's dictation use the owner's local voice clone. The video says the patient is a computer voice, labels every sped-up stretch, and shows no field footage, testimonial or Wispr Flow claim.
+- **Alternative rejected:** A hand-held phone recording with a second person as the patient (nobody available on deadline day), and canned screens or mocked replies (against the honesty rules).
+- **Why:** It shows real speech recognition, replies, red-flag escalation, doctor card and advice loop, and can be re-recorded in about five minutes.
+
